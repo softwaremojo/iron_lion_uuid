@@ -79,8 +79,23 @@ RSpec.describe "Generating and parsing" do
   end
 
   describe "mistakes" do
-    it "rejects unknown fields, catching typos" do
-      expect { IronLion.generate(tenat: 1) }.to raise_error(IronLion::UnknownFieldError, /unknown field :tenat/)
+    it "rejects unknown fields, suggesting the field meant" do
+      expect { IronLion.generate(tenat: 1) }
+        .to raise_error(IronLion::UnknownFieldError, /unknown field :tenat; .*\. Did you mean tenant\?\z/)
+    end
+
+    it "suggests nothing when no field is close" do
+      expect { IronLion.generate(colour: 1) }
+        .to raise_error(IronLion::UnknownFieldError, /unknown field :colour; this format has [a-z_, ]+\z/)
+    end
+
+    it "suggests the field meant when reading an unknown one" do
+      expect { id[:tenat] }
+        .to raise_error(IronLion::UnknownFieldError, /no tenat field \(it has .*\)\. Did you mean tenant\?\z/)
+    end
+
+    it "suggests nothing when reading a field nothing is close to" do
+      expect { id[:colour] }.to raise_error(IronLion::UnknownFieldError, /no colour field \(it has [a-z_, ]+\)\z/)
     end
 
     it "rejects values for generated fields" do

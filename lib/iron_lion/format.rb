@@ -64,8 +64,8 @@ module IronLion
     # Decodes one field from a payload.
     def read(payload, name)
       field = @by_name.fetch(name) do
-        raise UnknownFieldError,
-              "this format has no #{name} field (it has #{field_names.join(', ')})"
+        message = "this format has no #{name} field (it has #{field_names.join(', ')})"
+        raise UnknownFieldError, Suggestion.append(message, name, field_names)
       end
 
       decode field, field.extract(payload)
@@ -90,9 +90,8 @@ module IronLion
       unknown = values.keys - field_names
       return if unknown.empty?
 
-      raise UnknownFieldError,
-            "unknown field #{unknown.map(&:inspect).join(', ')}; " \
-            "this format has #{field_names.join(', ')}"
+      message = "unknown field #{unknown.map(&:inspect).join(', ')}; this format has #{field_names.join(', ')}"
+      raise UnknownFieldError, Suggestion.append(message, unknown, field_names)
     end
 
     def timestamp(values)

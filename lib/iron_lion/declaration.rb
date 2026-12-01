@@ -55,7 +55,7 @@ module IronLion
       return parse_sized(name, keyword, options) if SIZED.key?(keyword)
 
       bits = keyword ? options[keyword] : DEFAULT_BITS[name]
-      raise ConfigurationError, "#{name} needs a width, e.g. `#{name} bits: 16`" if bits.nil?
+      raise ConfigurationError, needs_width(name, options) if bits.nil?
 
       kind = keyword.nil? || keyword == :bits ? NAMED_KINDS.fetch(name, :value) : KIND_KEYWORDS[keyword]
       validate_bits!(name, bits)
@@ -153,6 +153,11 @@ module IronLion
             "#{name} declares #{keywords.map { "#{_1}:" }.join(' and ')}; give it exactly one kind"
     end
 
+    # A declaration with no kind keyword may have a mistyped one (`bit: 20`).
+    def needs_width(name, options)
+      Suggestion.append("#{name} needs a width, e.g. `#{name} bits: 16`", options.keys, KIND_KEYWORDS.keys, suffix: ":")
+    end
+
     def validate_bits!(name, bits)
       return if bits.is_a?(Integer) && bits.between?(1, Layout::PAYLOAD_BITS)
 
@@ -166,8 +171,8 @@ module IronLion
 
       unless unknown.empty?
         accepts = allowed.empty? ? "no options" : allowed.map { "#{_1}:" }.join(", ")
-        raise ConfigurationError,
-              "#{name} (#{kind}) does not understand #{unknown.map { "#{_1}:" }.join(', ')}; it accepts #{accepts}"
+        message = "#{name} (#{kind}) does not understand #{unknown.map { "#{_1}:" }.join(', ')}; it accepts #{accepts}"
+        raise ConfigurationError, Suggestion.append(message, unknown, allowed, suffix: ":")
       end
 
       case kind
