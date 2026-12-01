@@ -8,6 +8,7 @@ require "yaml"
 
 require_relative "iron_lion/version"
 require_relative "iron_lion/errors"
+require_relative "iron_lion/suggestion"
 require_relative "iron_lion/layout"
 require_relative "iron_lion/base36"
 require_relative "iron_lion/h3"

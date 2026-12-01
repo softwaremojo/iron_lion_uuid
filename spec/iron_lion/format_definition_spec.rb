@@ -69,9 +69,12 @@ RSpec.describe "Defining a format" do
       expect { IronLion.define(&) }.to raise_error(IronLion::ConfigurationError, message)
     end
 
-    it { rejects(/tenant needs a width/) { tenant } }
+    it { rejects(/\Atenant needs a width, e.g. `tenant bits: 16`\z/) { tenant } }
+    it { rejects(/tenant needs a width, e.g. `tenant bits: 16`. Did you mean bits:\?\z/) { tenant bit: 20 } }
+    it { rejects(/\Atenant needs a width, e.g. `tenant bits: 16`\z/) { tenant size: 20 } }
     it { rejects(/give it exactly one kind/) { tenant bits: 4, counter: 4 } }
-    it { rejects(/does not understand epoc:; it accepts epoch:/) { created_at bits: 40, epoc: 0 } }
+    it { rejects(/understand epoc:; it accepts epoch:. Did you mean epoch:\?\z/) { created_at bits: 40, epoc: 0 } }
+    it { rejects(/does not understand start:; it accepts epoch:\z/) { created_at bits: 40, start: 0 } }
     it { rejects(/node \(value\) does not understand table:/) { node bits: 4, table: "x.yml" } }
     it { rejects(/must be 1..122 bits/) { tenant bits: 0 } }
     it { rejects(/positional arguments/) { tenant 20 } }
