@@ -210,7 +210,7 @@ module IronLion
     def epoch_ms(name, epoch)
       case epoch
       when Integer then epoch
-      when String then (Time.parse(epoch).to_r * 1000).floor
+      when String then (DateTime.parse(epoch).to_time.to_r * 1000).floor
       else
         return (epoch.to_time.to_r * 1000).floor if epoch.respond_to?(:to_time)
 

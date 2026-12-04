@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "open3"
+require "rbconfig"
+
 RSpec.describe "Defining a format" do
   def layout(format) = format.fields.map { [_1.name, _1.kind, _1.bits] }
 
@@ -55,6 +58,21 @@ RSpec.describe "Defining a format" do
     ["2026-01-01T00:00:00Z", Time.utc(2026), 1_767_225_600_000].each do |epoch|
       format = IronLion.define { created_at time: 44, epoch: epoch }
       expect(format.fields.first.options[:epoch_ms]).to eq(1_767_225_600_000)
+    end
+  end
+
+  def epoch_ms_in(zone, expression)
+    script = "require 'date'; require 'iron_lion'; " \
+             "print IronLion.define { created_at bits: 40, epoch: #{expression} }.to_h[:fields][0][:epoch_ms]"
+    output, error, status = Open3.capture3({ "TZ" => zone }, RbConfig.ruby, "-Ilib", "-e", script)
+    raise error unless status.success?
+
+    Integer(output)
+  end
+
+  it "reads date-only string epochs as UTC in every local zone" do
+    %w[UTC Australia/Brisbane America/Los_Angeles].each do |zone|
+      expect(epoch_ms_in(zone, '"1969-05-01"')).to eq(-21_168_000_000)
     end
   end
 
