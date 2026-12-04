@@ -125,6 +125,19 @@ RSpec.describe "Generating and parsing" do
         "(last instant 2004-03-03 19:53:47.775 UTC)"
       )
     end
+
+    it "accepts the first millisecond and explains an instant before a different epoch" do
+      IronLion.configure { created_at time: 12, epoch: "2026-01-01T00:00:00Z" }
+      first = Time.utc(2026, 1, 1)
+      underflow = Time.utc(2025, 12, 31, 23, 59, Rational(59_999, 1000))
+
+      expect(IronLion.generate(created_at: first).created_at).to eq(first)
+      expect { IronLion.generate(created_at: underflow) }.to raise_error(
+        IronLion::OverflowError,
+        "2025-12-31 23:59:59.999 UTC is outside the 12-bit range of created_at " \
+        "(first instant 2026-01-01 00:00:00.000 UTC)"
+      )
+    end
   end
 
   it "explains when it has not been configured" do
