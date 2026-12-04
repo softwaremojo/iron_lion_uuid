@@ -128,8 +128,11 @@ module IronLion
       raw = millisecond - field.options[:epoch_ms]
       return raw if raw.between?(0, field.max)
 
+      instant = Time.at(Rational(millisecond, 1000)).utc.strftime("%Y-%m-%d %H:%M:%S.%L UTC")
+      last = Time.at(Rational(field.options[:epoch_ms] + field.max, 1000)).utc
+                 .strftime("%Y-%m-%d %H:%M:%S.%L UTC")
       raise OverflowError,
-            "#{Time.at(Rational(millisecond, 1000)).utc} is outside the #{field.bits}-bit range of #{field.name}"
+            "#{instant} is outside the #{field.bits}-bit range of #{field.name} (last instant #{last})"
     end
 
     def decode(field, raw)
