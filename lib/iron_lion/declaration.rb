@@ -209,11 +209,16 @@ module IronLion
 
     def parsed_epoch(name, epoch)
       parts = Date._parse(epoch)
-      if parts.key?(:zone) && parts[:offset].nil?
+      if parts.key?(:zone) && (parts[:offset].nil? || parts[:offset].abs >= 86_400)
         raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"
       end
 
-      DateTime.parse(epoch)
+      parsed = DateTime.parse(epoch)
+      if parts.key?(:zone) && (parsed.offset * 86_400) != parts[:offset]
+        raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"
+      end
+
+      parsed
     end
 
     def epoch_ms(name, epoch)
@@ -224,7 +229,7 @@ module IronLion
       else
         return (epoch.to_time.to_r * 1000).floor if epoch.respond_to?(:to_time)
 
-        raise ConfigurationError, "#{name} epoch: must be a Time, a date string or Unix milliseconds"
+        raise ConfigurationError, "#{name} epoch: must be a Time, a Date, a date string or Unix milliseconds"
       end
     rescue ArgumentError
       raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"

@@ -93,6 +93,7 @@ RSpec.describe "Defining a format" do
     [
       ['"1969-05-01T00:00:00Z"', -21_168_000_000],
       ['"1969-05-01T12:00:00+10:00"', -21_160_800_000],
+      ['"1969-05-01 12:00 UTC+10"', -21_160_800_000],
       ['"2026-01-01 12:00 AEDT"', 1_767_229_200_000],
       ['Time.new(1969, 5, 1, 12, 0, 0, "+10:00")', -21_160_800_000],
       ['DateTime.new(1969, 5, 1, 12, 0, 0, "+10:00")', -21_160_800_000],
@@ -135,6 +136,14 @@ RSpec.describe "Defining a format" do
     it { rejects(/not a date/) { created_at time: 44, epoch: "someday" } }
     it { rejects(/not a date/) { created_at time: 44, epoch: "2026-01-01 12:00 NOZONE" } }
     it { rejects(/not a date/) { created_at time: 44, epoch: "2026-01-01 12:00 +99:00" } }
+    it { rejects(/not a date/) { created_at time: 44, epoch: "2026-01-01 12:00 UTC+25" } }
+
+    it "lists Date among valid epoch inputs" do
+      rejects(/must be a Time, a Date, a date string or Unix milliseconds/) do
+        created_at time: 44, epoch: Object.new
+      end
+    end
+
     it { rejects(/needs a block/) }
   end
 end
