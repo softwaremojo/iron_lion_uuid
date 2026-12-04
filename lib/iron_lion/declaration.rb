@@ -209,8 +209,12 @@ module IronLion
 
     def parsed_epoch(name, epoch)
       parts = Date._parse(epoch)
+      if parts.key?(:zone) && (parts[:offset].nil? || parts[:offset].abs >= 86_400)
+        raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"
+      end
+
       parsed = DateTime.parse(epoch)
-      if parts.key?(:zone) && (parts[:offset].nil? || (parsed.offset * 86_400) != parts[:offset])
+      if parts.key?(:zone) && (parsed.offset * 86_400) != parts[:offset]
         raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"
       end
 
