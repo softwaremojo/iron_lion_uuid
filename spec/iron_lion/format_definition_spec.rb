@@ -82,6 +82,27 @@ RSpec.describe "Defining a format" do
     end
   end
 
+  it "reads zone-less date-time strings at their UTC hour" do
+    %w[UTC Australia/Brisbane America/Los_Angeles].each do |zone|
+      expect(epoch_ms_in(zone, '"1969-05-01 12:30"')).to eq(-21_123_000_000)
+    end
+  end
+
+  it "preserves explicit zones, Time and DateTime instants, and integer milliseconds" do
+    zones = %w[UTC Australia/Brisbane]
+    [
+      ['"1969-05-01T00:00:00Z"', -21_168_000_000],
+      ['"1969-05-01T12:00:00+10:00"', -21_160_800_000],
+      ['Time.new(1969, 5, 1, 12, 0, 0, "+10:00")', -21_160_800_000],
+      ['DateTime.new(1969, 5, 1, 12, 0, 0, "+10:00")', -21_160_800_000],
+      ["-21_168_000_000", -21_168_000_000]
+    ].each do |expression, expected|
+      zones.each do |zone|
+        expect(epoch_ms_in(zone, expression)).to eq(expected)
+      end
+    end
+  end
+
   it "describes itself as data for other back ends" do
     spec = IronLion.define { node bits: 10 }.to_h
     expect(spec).to include(version: 8, payload_bits: 122)

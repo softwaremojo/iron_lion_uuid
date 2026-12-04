@@ -35,6 +35,16 @@ That is the whole format. IronLion fills in what you didn't say:
 - **Leftover bits become `random`.** You never have to count to 122.
 - **Line order is bit order.** Earlier fields sort before later ones.
 
+For a time field's `epoch:`, a date-only string (`"2026-01-01"`), a date-time
+string without a zone (`"2026-01-01 12:00"`), or a Ruby `Date` means that time
+in **UTC**, regardless of the machine's local zone. Strings with a zone or
+numeric offset and Ruby `Time` values keep their specified instant; integer
+epochs are Unix milliseconds. If an existing format was declared with a
+zone-less epoch on a non-UTC machine, this change shifts its effective epoch.
+To keep decoding previously minted ids, specify the old local offset explicitly:
+for example, a former Brisbane midnight `"2026-01-01"` becomes
+`epoch: "2026-01-01T00:00:00+10:00"`. Use the offset that applied on that date.
+
 ### Field kinds
 
 The keyword gives the kind and its value gives the width:
