@@ -207,10 +207,20 @@ module IronLion
       end
     end
 
+    def parsed_epoch(name, epoch)
+      parts = Date._parse(epoch)
+      if parts.key?(:zone) && parts[:offset].nil?
+        raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"
+      end
+
+      DateTime.parse(epoch)
+    end
+
     def epoch_ms(name, epoch)
       case epoch
       when Integer then epoch
-      when String then (Time.parse(epoch).to_r * 1000).floor
+      when String then (parsed_epoch(name, epoch).to_time.to_r * 1000).floor
+      when Date then (epoch.to_datetime.to_time.to_r * 1000).floor
       else
         return (epoch.to_time.to_r * 1000).floor if epoch.respond_to?(:to_time)
 

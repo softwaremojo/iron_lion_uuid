@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "open3"
+require "rbconfig"
+
 RSpec.describe "Defining a format" do
   def layout(format) = format.fields.map { [_1.name, _1.kind, _1.bits] }
 
@@ -58,6 +61,49 @@ RSpec.describe "Defining a format" do
     end
   end
 
+  def epoch_ms_in(zone, expression)
+    script = "require 'date'; require 'iron_lion'; " \
+             "print IronLion.define { created_at bits: 40, epoch: #{expression} }.to_h[:fields][0][:epoch_ms]"
+    output, error, status = Open3.capture3({ "TZ" => zone }, RbConfig.ruby, "-Ilib", "-e", script)
+    raise error unless status.success?
+
+    Integer(output)
+  end
+
+  it "reads date-only string epochs as UTC in every local zone" do
+    %w[UTC Australia/Brisbane America/Los_Angeles].each do |zone|
+      expect(epoch_ms_in(zone, '"1969-05-01"')).to eq(-21_168_000_000)
+    end
+  end
+
+  it "reads Date epochs as UTC in every local zone" do
+    %w[UTC Australia/Brisbane America/Los_Angeles].each do |zone|
+      expect(epoch_ms_in(zone, "Date.new(1969, 5, 1)")).to eq(-21_168_000_000)
+    end
+  end
+
+  it "reads zone-less date-time strings at their UTC hour" do
+    %w[UTC Australia/Brisbane America/Los_Angeles].each do |zone|
+      expect(epoch_ms_in(zone, '"1969-05-01 12:30"')).to eq(-21_123_000_000)
+    end
+  end
+
+  it "preserves explicit zones, Time and DateTime instants, and integer milliseconds" do
+    zones = %w[UTC Australia/Brisbane]
+    [
+      ['"1969-05-01T00:00:00Z"', -21_168_000_000],
+      ['"1969-05-01T12:00:00+10:00"', -21_160_800_000],
+      ['"2026-01-01 12:00 AEDT"', 1_767_229_200_000],
+      ['Time.new(1969, 5, 1, 12, 0, 0, "+10:00")', -21_160_800_000],
+      ['DateTime.new(1969, 5, 1, 12, 0, 0, "+10:00")', -21_160_800_000],
+      ["-21_168_000_000", -21_168_000_000]
+    ].each do |expression, expected|
+      zones.each do |zone|
+        expect(epoch_ms_in(zone, expression)).to eq(expected)
+      end
+    end
+  end
+
   it "describes itself as data for other back ends" do
     spec = IronLion.define { node bits: 10 }.to_h
     expect(spec).to include(version: 8, payload_bits: 122)
@@ -87,6 +133,8 @@ RSpec.describe "Defining a format" do
     it { rejects(/reserved/) { to_s bits: 4 } }
     it { rejects(/from: must be callable/) { tenant bits: 4, from: 3 } }
     it { rejects(/not a date/) { created_at time: 44, epoch: "someday" } }
+    it { rejects(/not a date/) { created_at time: 44, epoch: "2026-01-01 12:00 NOZONE" } }
+    it { rejects(/not a date/) { created_at time: 44, epoch: "2026-01-01 12:00 +99:00" } }
     it { rejects(/needs a block/) }
   end
 end
