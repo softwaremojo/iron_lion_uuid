@@ -10,7 +10,8 @@ module IronLion
   # The DSL chooses a kind by keyword, or a built-in name with `bits:`.
   module Kinds
     def self.register(constant)
-      require_relative "kinds/#{constant.to_s.gsub(/([a-z0-9])([A-Z])/, '\\1_\\2').downcase}"
+      path = constant.to_s.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2').gsub(/([a-z0-9])([A-Z])/, '\1_\2').downcase
+      require_relative "kinds/#{path}"
       type = const_get(constant, false)
       @keywords[type::KEYWORD] = type if type::KEYWORD
       @names[type::BUILT_IN_NAME] = type if type::BUILT_IN_NAME

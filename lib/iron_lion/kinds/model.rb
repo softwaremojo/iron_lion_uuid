@@ -35,6 +35,10 @@ module IronLion
         "coalesce(iron_lion_row_model(_row, #{sql_columns(field.name)}), nullif(TG_ARGV[1], '')::numeric)"
       end
 
+      protected
+
+      def configuration = [*super, table]
+
       private
 
       def encode_class(field, value)

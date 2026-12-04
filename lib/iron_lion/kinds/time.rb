@@ -18,6 +18,13 @@ module IronLion
       def clock_source? = true
       def spec_options = { epoch_ms: @epoch_ms }
 
+      def to_millisecond(name, time)
+        return time if time.is_a?(Integer)
+        return (time.to_time.to_r * 1000).floor if time.respond_to?(:to_time)
+
+        raise InvalidValueError, "#{name} must be a Time or Unix milliseconds, not #{time.inspect}"
+      end
+
       def raw_value(field, generation)
         millisecond = generation.millisecond
         raw = millisecond - @epoch_ms

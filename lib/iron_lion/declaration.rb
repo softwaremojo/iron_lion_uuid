@@ -23,7 +23,8 @@ module IronLion
       keyword = kind_keyword(name, options)
       type = Kinds.for_declaration(name, keyword)
       width = keyword ? options[keyword] : type::DEFAULT_WIDTH
-      behavior, bits = type.declare(name, width, options.except(keyword)) do
+      settings = keyword ? options.except(keyword) : options
+      behavior, bits = type.declare(name, width, settings) do
         raise ConfigurationError, needs_width(name, options)
       end
       Proto.new(name:, behavior:, bits:)

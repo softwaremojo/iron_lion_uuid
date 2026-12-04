@@ -101,15 +101,8 @@ module IronLion
       given = values[@time.name]
       return @clock.tick unless given
 
-      millisecond = to_millisecond(given)
+      millisecond = @time.behavior.to_millisecond(@time.name, given)
       [millisecond, @counter && SecureRandom.random_number(@counter.max + 1)]
-    end
-
-    def to_millisecond(time)
-      return time if time.is_a?(Integer)
-      return (time.to_time.to_r * 1000).floor if time.respond_to?(:to_time)
-
-      raise InvalidValueError, "#{@time.name} must be a Time or Unix milliseconds, not #{time.inspect}"
     end
 
     def build_id_class

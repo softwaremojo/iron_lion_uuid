@@ -44,11 +44,20 @@ module IronLion
       def resolver = nil
       def decode(raw) = raw
 
+      # Field is a value object: its kind compares by configuration, not identity.
+      def ==(other) = other.instance_of?(self.class) && configuration == other.configuration
+      def eql?(other) = other.instance_of?(self.class) && configuration.eql?(other.configuration)
+      def hash = [self.class, configuration].hash
+
       def clock_source? = false
       def sequence_source? = false
       def random_bits? = false
       def model_number? = false
       def sql_type = nil
+
+      protected
+
+      def configuration = [spec_options, resolver]
     end
   end
 end
