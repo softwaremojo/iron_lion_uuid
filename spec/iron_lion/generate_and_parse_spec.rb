@@ -113,9 +113,30 @@ RSpec.describe "Generating and parsing" do
         .to raise_error(IronLion::OverflowError, /tenant 1048576 does not fit in 20 bits/)
     end
 
-    it "rejects times before the epoch" do
-      IronLion.configure { created_at time: 40, epoch: "2026-01-01" }
-      expect { IronLion.generate(created_at: Time.utc(2025)) }.to raise_error(IronLion::OverflowError)
+    it "accepts the last millisecond and explains the first overflowing millisecond" do
+      IronLion.configure { created_at time: 40, epoch: "1969-05-01T00:00:00Z" }
+      last = Time.utc(2004, 3, 3, 19, 53, Rational(47_775, 1000))
+      overflow = Time.utc(2004, 3, 3, 19, 53, Rational(47_776, 1000))
+
+      expect(IronLion.generate(created_at: last).created_at).to eq(last)
+      expect { IronLion.generate(created_at: overflow) }.to raise_error(
+        IronLion::OverflowError,
+        "2004-03-03 19:53:47.776 UTC is outside the 40-bit range of created_at " \
+        "(last instant 2004-03-03 19:53:47.775 UTC)"
+      )
+    end
+
+    it "accepts the first millisecond and explains an instant before a different epoch" do
+      IronLion.configure { created_at time: 12, epoch: "2026-01-01T00:00:00Z" }
+      first = Time.utc(2026, 1, 1)
+      underflow = Time.utc(2025, 12, 31, 23, 59, Rational(59_999, 1000))
+
+      expect(IronLion.generate(created_at: first).created_at).to eq(first)
+      expect { IronLion.generate(created_at: underflow) }.to raise_error(
+        IronLion::OverflowError,
+        "2025-12-31 23:59:59.999 UTC is outside the 12-bit range of created_at " \
+        "(first instant 2026-01-01 00:00:00.000 UTC)"
+      )
     end
   end
 
