@@ -93,6 +93,7 @@ RSpec.describe "Defining a format" do
     [
       ['"1969-05-01T00:00:00Z"', -21_168_000_000],
       ['"1969-05-01T12:00:00+10:00"', -21_160_800_000],
+      ['"2026-01-01 12:00 AEDT"', 1_767_229_200_000],
       ['Time.new(1969, 5, 1, 12, 0, 0, "+10:00")', -21_160_800_000],
       ['DateTime.new(1969, 5, 1, 12, 0, 0, "+10:00")', -21_160_800_000],
       ["-21_168_000_000", -21_168_000_000]
@@ -132,6 +133,8 @@ RSpec.describe "Defining a format" do
     it { rejects(/reserved/) { to_s bits: 4 } }
     it { rejects(/from: must be callable/) { tenant bits: 4, from: 3 } }
     it { rejects(/not a date/) { created_at time: 44, epoch: "someday" } }
+    it { rejects(/not a date/) { created_at time: 44, epoch: "2026-01-01 12:00 NOZONE" } }
+    it { rejects(/not a date/) { created_at time: 44, epoch: "2026-01-01 12:00 +99:00" } }
     it { rejects(/needs a block/) }
   end
 end

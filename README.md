@@ -44,6 +44,9 @@ zone-less epoch on a non-UTC machine, this change shifts its effective epoch.
 To keep decoding previously minted ids, specify the old local offset explicitly:
 for example, a former Brisbane midnight `"2026-01-01"` becomes
 `epoch: "2026-01-01T00:00:00+10:00"`. Use the offset that applied on that date.
+Recognized zone abbreviations (such as `AEDT`) are now honored as written;
+previously some were silently interpreted in the machine's local zone. If an
+existing format used one, pin the former instant with a numeric offset too.
 
 ### Field kinds
 
