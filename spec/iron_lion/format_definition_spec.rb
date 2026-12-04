@@ -76,6 +76,12 @@ RSpec.describe "Defining a format" do
     end
   end
 
+  it "reads Date epochs as UTC in every local zone" do
+    %w[UTC Australia/Brisbane America/Los_Angeles].each do |zone|
+      expect(epoch_ms_in(zone, "Date.new(1969, 5, 1)")).to eq(-21_168_000_000)
+    end
+  end
+
   it "describes itself as data for other back ends" do
     spec = IronLion.define { node bits: 10 }.to_h
     expect(spec).to include(version: 8, payload_bits: 122)

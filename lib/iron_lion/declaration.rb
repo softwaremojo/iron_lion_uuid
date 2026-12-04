@@ -211,6 +211,7 @@ module IronLion
       case epoch
       when Integer then epoch
       when String then (DateTime.parse(epoch).to_time.to_r * 1000).floor
+      when Date then (epoch.to_datetime.to_time.to_r * 1000).floor
       else
         return (epoch.to_time.to_r * 1000).floor if epoch.respond_to?(:to_time)
 
