@@ -15,6 +15,6 @@ group :development, :test do
   gem "rubocop", "~> 1.50"
   gem "rubocop-performance", "~> 1.17"
   gem "rubocop-rake", "~> 0.6"
-  gem "rubocop-rspec", "~> 3.0"
+  gem "rubocop-rspec", "~> 3.11"
   gem "tapioca", "~> 0.16"
 end
