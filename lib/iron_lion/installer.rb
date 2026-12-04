@@ -97,7 +97,7 @@ module IronLion
 
     private
 
-    def model_field? = format.fields.any?(&:model?)
+    def model_field? = format.fields.any? { _1.behavior.model_number? }
 
     def models
       @models || ActiveRecord::Base.descendants

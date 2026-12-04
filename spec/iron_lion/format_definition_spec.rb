@@ -57,7 +57,7 @@ RSpec.describe "Defining a format" do
   it "accepts an epoch as a date string, Time or milliseconds" do
     ["2026-01-01T00:00:00Z", Time.utc(2026), 1_767_225_600_000].each do |epoch|
       format = IronLion.define { created_at time: 44, epoch: epoch }
-      expect(format.fields.first.options[:epoch_ms]).to eq(1_767_225_600_000)
+      expect(format.to_h[:fields].first[:epoch_ms]).to eq(1_767_225_600_000)
     end
   end
 

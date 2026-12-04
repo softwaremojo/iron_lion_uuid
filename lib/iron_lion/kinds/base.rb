@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+module IronLion
+  module Kinds
+    # Defaults for bit-sized fields and the roles used to lay out a format.
+    class Base
+      include SqlLiterals
+
+      KEYWORD = nil
+      BUILT_IN_NAME = nil
+      DEFAULT_WIDTH = nil
+      OPTIONS = [].freeze
+
+      def self.declare(name, width, options)
+        yield if width.nil?
+
+        bits = bit_width(name, width)
+        validate_options!(name, options)
+        [new(name, **options).freeze, bits]
+      end
+
+      def self.bit_width(name, width)
+        return width if width.is_a?(Integer) && width.between?(1, Layout::PAYLOAD_BITS)
+
+        raise ConfigurationError, "#{name} must be 1..#{Layout::PAYLOAD_BITS} bits, not #{width.inspect}"
+      end
+
+      def self.validate_options!(name, options)
+        allowed = self::OPTIONS
+        unknown = options.keys - allowed
+        return if unknown.empty?
+
+        accepts = allowed.empty? ? "no options" : allowed.map { "#{_1}:" }.join(", ")
+        message = "#{name} (#{self::SPEC_KIND}) does not understand #{unknown.map { "#{_1}:" }.join(', ')}; " \
+                  "it accepts #{accepts}"
+        raise ConfigurationError, Suggestion.append(message, unknown, allowed, suffix: ":")
+      end
+
+      def initialize(_name); end
+
+      def declared_width(bits) = "bits: #{bits}"
+      def spec_kind = self.class::SPEC_KIND
+      def spec_options = {}
+      def resolver = nil
+      def decode(raw) = raw
+
+      def clock_source? = false
+      def sequence_source? = false
+      def random_bits? = false
+      def model_number? = false
+      def sql_type = nil
+    end
+  end
+end
