@@ -29,10 +29,6 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     end
   end
 
-  def entropy_fields(format)
-    %i[counter random].flat_map { |kind| format.fields.select { |field| field.kind == kind } }
-  end
-
   def decoded_value(value)
     case value
     when Time then (value.to_r * 1000).to_i
@@ -41,24 +37,13 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     end
   end
 
-  def encode(format, inputs)
-    # The public Ruby generator draws its counter first for an explicit time,
-    # then draws each random field in order. Supply only that entropy here.
-    draws = entropy_fields(format)
-    pending = draws.dup
-    allow(SecureRandom).to receive(:random_number) do |limit|
-      field = pending.shift or raise "unexpected entropy draw"
-      expect(limit).to eq(field.max + 1)
-      inputs.fetch(field.name)
-    end
-    format.generate(**inputs.except(*draws.map(&:name))).tap { expect(pending).to be_empty }
-  end
-
   export_cases = %w[counter-gap-export spatial-normalized text-max-width time-upper-i128-export]
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name}" do
       format = build_format(vector.fetch(:format))
-      expect(encode(format, vector.fetch(:inputs)).to_s).to eq(vector.fetch(:uuid))
+      id = format.encode(**vector.fetch(:inputs))
+      expect(id).to be_a(IronLion::Id)
+      expect(id.to_s).to eq(vector.fetch(:uuid))
     end
 
     it "decodes #{name}" do

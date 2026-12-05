@@ -20,6 +20,9 @@ module IronLion
 
       def raw_value(field, generation) = Resolver.resolve(field, generation.record, generation.values)
 
+      def encode_checked(field, value) = Resolver.fit!(field, encode(field, value))
+      def encode_explicit(field, value) = encode_checked(field, value)
+
       def spec_attributes(name)
         attrs = { **spec_options, record_methods: record_methods(name) }
         attrs[:from] = true if resolver

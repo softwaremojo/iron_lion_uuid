@@ -20,7 +20,7 @@ module IronLion
       value = from_env(field) if value.nil?
       raise MissingValueError, missing_message(field, record) if value.nil?
 
-      fit!(field, field.behavior.encode(field, value))
+      field.behavior.encode_checked(field, value)
     end
 
     def env_key(field) = "IRON_LION_#{field.name.upcase}"
