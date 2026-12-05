@@ -16,6 +16,9 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     when "time" then { time: bits, epoch: field.fetch(:epoch_ms) }
     when "counter" then { counter: bits }
     when "random" then { random: bits }
+    when "model"
+      # Use an isolated table with no mappings so parse returns the numeric ID.
+      { bits:, table: IronLion::ModelTable.new(assign: false) }
     when "value"
       # Mirror the exported marker without consulting the resolver.
       { bits: }.tap { |options| options[:from] = -> { raise "explicit input should win" } if field[:from] }

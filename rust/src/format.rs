@@ -117,7 +117,8 @@ impl Format {
                     }
                     Kind::Time { epoch_ms }
                 }
-                "value" => Kind::Value,
+                // Model IDs are plain integers once resolved by the caller.
+                "value" | "model" => Kind::Value,
                 "counter" if has_counter => {
                     return Err(Error("format accepts at most one counter".into()))
                 }

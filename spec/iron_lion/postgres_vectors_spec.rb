@@ -9,7 +9,7 @@ RSpec.describe "IronLion compatibility vectors in Postgres", :postgres do
       # Vectors carry exact Unix milliseconds (including values outside the
       # SQL timestamp type); the time encoder packs milliseconds since epoch.
       "iron_lion_int_bits(#{parameter}::numeric - #{field.fetch(:epoch_ms)}, #{bits}, #{name})"
-    when "value", "counter", "random"
+    when "value", "model", "counter", "random"
       "iron_lion_int_bits(#{parameter}::numeric, #{bits}, #{name})"
     else raise "no deterministic SQL vector encoder for #{field.fetch(:kind)}"
     end
