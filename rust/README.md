@@ -1,9 +1,11 @@
-# IronLion Rust codec
+# IronLion Rust
 
 Load a v1 JSON layout at startup, either directly authored or exported in Ruby
 with `JSON.generate(format.to_h)`. No Ruby or database is needed to build or use
 this crate. The explicit codec supports time, value, model, text, counter and
 random fields. Ruby lookup metadata does not run in Rust.
+
+## Explicit codec
 
 ```rust
 use std::collections::BTreeMap;
@@ -39,6 +41,44 @@ corresponding bijective base-36 bit width (e.g. 6 bits for 1 character, 26 bits
 for 5). Pass `FieldValue::Text` with a nonempty ASCII alphanumeric string up
 to that length. Decoded text is lowercase and preserves leading zeroes. Rust
 does not apply Unicode- or locale-specific case mappings.
+
+## Automatic minting
+
+Construct one `Generator` at startup and share it by reference or with
+`Arc<Generator>`. Call `mint(&values)` once per ID. Supply only application
+fields; the generator supplies time, counter and any random fields. Use the
+explicit codec instead if you need to set those fields yourself. Counterless
+formats remain usable with the explicit codec but cannot construct a generator.
+
+```rust
+use std::{collections::BTreeMap, sync::Arc};
+use iron_lion_uuid::{FieldValue::Integer, Format, Generator};
+
+let format = Format::from_json(r#"{
+  "spec_version": 1, "version": 8, "payload_bits": 122,
+  "fields": [
+    {"name":"created_at","kind":"time","bits":48,"offset":0,"epoch_ms":0},
+    {"name":"tenant","kind":"value","bits":62,"offset":48},
+    {"name":"sequence","kind":"counter","bits":12,"offset":110}
+  ]
+}"#)?;
+let generator = Arc::new(Generator::new(format.clone())?);
+let id = generator.mint(&BTreeMap::from([("tenant".into(), Integer(7))]))?;
+assert_eq!(format.decode(id)?["tenant"], Integer(7));
+# Ok::<(), iron_lion_uuid::Error>(())
+```
+
+Successful mints from one generator are unique and have strictly increasing
+`(timestamp, counter)` pairs in minting order. Threads can return in a different
+order. UUIDs sort by timestamp, but within a millisecond a varying field before
+the counter can make UUID order differ from mint order.
+
+When the counter fills, the generator borrows the next millisecond rather than
+waiting for the clock. Logical time never goes backward on clock rollback, and
+minting returns an error rather than wrapping when the format's time range is
+exhausted. Decoded timestamps can lead wall time; do not use them as authoritative
+event times. There is no uniqueness guarantee across generators, processes, or
+restarts.
 
 ## Verification
 
