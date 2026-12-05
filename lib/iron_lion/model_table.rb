@@ -123,7 +123,8 @@ module IronLion
     end
 
     def read(text)
-      models = (YAML.safe_load(text, filename: path) || {}).fetch("models", nil) || {}
+      document = YAML.safe_load(text, filename: path) || {}
+      models = document.fetch("models", nil) || {}
       validate!(models)
       models.freeze
     rescue Psych::SyntaxError => e

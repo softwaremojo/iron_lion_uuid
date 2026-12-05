@@ -95,23 +95,25 @@ RSpec.describe "The model field" do
         .to raise_error(IronLion::ConfigurationError, /gives id 1 to more than one model/)
     end
 
-    it "reports the file and parser details for malformed YAML" do
-      FileUtils.mkdir_p(File.dirname(path))
-      File.write(path, "models:\n  User: [1\n")
-      diagnostic = /#{Regexp.escape(path)}.*flow sequence.*line 2/
+    context "with malformed YAML" do
+      let(:diagnostic) { /#{Regexp.escape(path)}.*flow sequence.*line 2/ }
 
-      expect { described_class.new(path).to_h }
-        .to raise_error(IronLion::ConfigurationError, diagnostic)
-    end
+      before do
+        FileUtils.mkdir_p(File.dirname(path))
+        File.write(path, "models:\n  User: [1\n")
+      end
 
-    it "reports a configuration error when minting with malformed YAML" do
-      FileUtils.mkdir_p(File.dirname(path))
-      File.write(path, "models:\n  User: [1\n")
-      format = IronLion.define { |f| f.model bits: 8, table: path }
-      diagnostic = /#{Regexp.escape(path)}.*flow sequence.*line 2/
+      it "reports the file and parser details when reading the table" do
+        expect { described_class.new(path).to_h }
+          .to raise_error(IronLion::ConfigurationError, diagnostic)
+      end
 
-      expect { format.generate(model: "User") }
-        .to raise_error(IronLion::ConfigurationError, diagnostic)
+      it "reports the file and parser details when minting an ID" do
+        format = IronLion.define { |f| f.model bits: 8, table: path }
+
+        expect { format.generate(model: "User") }
+          .to raise_error(IronLion::ConfigurationError, diagnostic)
+      end
     end
 
     it "uses a valid model table for generation and lookup" do
