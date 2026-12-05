@@ -2,6 +2,7 @@
 
 mod codec;
 mod format;
+mod text;
 
 pub use codec::FieldValue;
 pub use format::Format;

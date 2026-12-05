@@ -1,0 +1,44 @@
+{
+  "format": {
+    "spec_version": 1,
+    "version": 8,
+    "payload_bits": 122,
+    "fields": [
+      {
+        "name": "created_at",
+        "kind": "time",
+        "bits": 48,
+        "offset": 0,
+        "epoch_ms": 0
+      },
+      {
+        "name": "model",
+        "kind": "model",
+        "bits": 12,
+        "offset": 48,
+        "record_methods": [
+          "iron_lion_model"
+        ],
+        "from": true,
+        "table_path": "no-rust-model-table.yml"
+      },
+      {
+        "name": "tenant",
+        "kind": "value",
+        "bits": 62,
+        "offset": 60
+      }
+    ]
+  },
+  "inputs": {
+    "created_at": 1767225600000,
+    "model": 4095,
+    "tenant": 18
+  },
+  "uuid": "019b76da-a800-8fff-8000-000000000012",
+  "decoded": {
+    "created_at": 1767225600000,
+    "model": 4095,
+    "tenant": 18
+  }
+}

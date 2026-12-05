@@ -5,11 +5,13 @@ use crate::{
     Error, Format, Uuid,
 };
 
-/// A fully resolved field value. Time is signed Unix milliseconds; other
-/// currently supported values are non-negative integers.
+/// A fully resolved field value; the format determines which variant to use.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FieldValue {
+    /// Signed Unix milliseconds for time; non-negative for other numeric fields.
     Integer(i128),
+    /// ASCII letters and digits for a text field; decoded in lowercase.
+    Text(String),
 }
 
 const LOW_MASK: u128 = (1 << 62) - 1;
@@ -67,10 +69,13 @@ impl Format {
 
 impl Field {
     fn encode(&self, value: &FieldValue) -> Result<u128, Error> {
-        let FieldValue::Integer(value) = *value;
         let epoch = match self.kind {
             Kind::Time { epoch_ms } => epoch_ms,
             Kind::Value | Kind::Counter | Kind::Random => 0,
+            Kind::Text { chars } => return crate::text::encode(&self.name, chars, value),
+        };
+        let FieldValue::Integer(value) = *value else {
+            return Err(Error(format!("{}: expected integer", self.name)));
         };
         let last = epoch + mask(self.bits);
         if !(epoch..=last).contains(&value) {
@@ -86,6 +91,7 @@ impl Field {
         FieldValue::Integer(match self.kind {
             Kind::Time { epoch_ms } => epoch_ms + raw,
             Kind::Value | Kind::Counter | Kind::Random => raw,
+            Kind::Text { chars } => return crate::text::decode(raw as u128, chars),
         })
     }
 }

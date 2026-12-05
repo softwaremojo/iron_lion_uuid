@@ -5,6 +5,8 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     IronLion.define do |builder|
       spec.fetch(:fields).each do |field|
         options = declaration_options(field)
+        # Mirror the exported marker without consulting the resolver.
+        options[:from] = -> { raise "explicit input should win" } if field[:from]
         builder.__send__(field.fetch(:name), **options)
       end
     end
@@ -16,9 +18,11 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     when "time" then { time: bits, epoch: field.fetch(:epoch_ms) }
     when "counter" then { counter: bits }
     when "random" then { random: bits }
-    when "value"
-      # Mirror the exported marker without consulting the resolver.
-      { bits: }.tap { |options| options[:from] = -> { raise "explicit input should win" } if field[:from] }
+    when "text" then { chars: field.fetch(:chars) }
+    when "model"
+      # Use an isolated table with no mappings so parse returns the numeric ID.
+      { bits:, table: IronLion::ModelTable.new(assign: false) }
+    when "value" then { bits: }
     else raise "no Ruby vector declaration for #{field.fetch(:kind)}"
     end
   end
@@ -40,6 +44,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     format.generate(**inputs.except(*draws.map(&:name))).tap { expect(pending).to be_empty }
   end
 
+  export_cases = %w[counter-gap-export text-max-width]
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name}" do
       format = build_format(vector.fetch(:format))
@@ -53,7 +58,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
       expect(decoded).to eq(vector.fetch(:decoded))
     end
 
-    next unless name == "counter-gap-export"
+    next unless export_cases.include?(name)
 
     it "matches the Ruby-exported JSON for #{name}" do
       spec = vector.fetch(:format)

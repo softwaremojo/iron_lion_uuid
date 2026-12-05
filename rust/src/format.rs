@@ -28,6 +28,7 @@ pub(crate) enum Kind {
     Value,
     Counter,
     Random,
+    Text { chars: u8 },
 }
 
 #[derive(Deserialize)]
@@ -46,6 +47,7 @@ struct FieldSpec {
     bits: u8,
     offset: u8,
     epoch_ms: Option<i128>,
+    chars: Option<u8>,
 }
 
 impl Format {
@@ -117,7 +119,8 @@ impl Format {
                     }
                     Kind::Time { epoch_ms }
                 }
-                "value" => Kind::Value,
+                // Model IDs are plain integers once resolved by the caller.
+                "value" | "model" => Kind::Value,
                 "counter" if has_counter => {
                     return Err(Error("format accepts at most one counter".into()))
                 }
@@ -126,6 +129,9 @@ impl Format {
                     Kind::Counter
                 }
                 "random" => Kind::Random,
+                "text" => Kind::Text {
+                    chars: crate::text::precision(name, spec.chars, spec.bits)?,
+                },
                 kind => return Err(Error(format!("{name}: unsupported field kind {kind:?}"))),
             };
             fields.push(Field {

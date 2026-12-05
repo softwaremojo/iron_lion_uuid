@@ -39,7 +39,7 @@ fn rejects_malformed_layouts_before_use() {
         (1, "bits", json!(123), "width"),
         (1, "offset", json!(47), "offset"),
         (1, "offset", json!(49), "offset"),
-        (2, "kind", json!("model"), "unsupported field kind"),
+        (2, "kind", json!("unknown"), "unsupported field kind"),
         (3, "kind", json!("counter"), "one counter"),
         (3, "bits", json!(41), "122"),
         (3, "bits", json!(43), "122"),
