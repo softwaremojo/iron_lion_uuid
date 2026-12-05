@@ -10,10 +10,14 @@ use crate::{
 };
 
 /// A single minting sequence. Share this instance by reference or with `Arc`.
+/// Successful mints have unique, strictly increasing `(timestamp, counter)`
+/// pairs in minting order, not necessarily in return order or UUID order.
+/// This guarantee does not extend to other instances, processes or restarts.
 #[derive(Debug)]
 pub struct Generator {
     format: Format,
     counter_index: usize,
+    last_timestamp: i128,
     last: Mutex<Option<(i128, i128)>>,
 }
 
@@ -25,14 +29,23 @@ impl Generator {
             .iter()
             .position(|field| matches!(field.kind, Kind::Counter))
             .ok_or_else(|| Error("automatic minting requires a counter field".into()))?;
+        let time = &format.fields[0];
+        let Kind::Time { epoch_ms } = time.kind else {
+            unreachable!("validated formats start with a time field");
+        };
+        let last_timestamp = epoch_ms + mask(time.bits);
         Ok(Self {
             format,
             counter_index,
+            last_timestamp,
             last: Mutex::new(None),
         })
     }
 
-    /// Mint one UUID using the system clock and caller-supplied application fields.
+    /// Mint one UUID. Supply only application fields, not time, counter or random.
+    /// When the counter fills, logical time advances without waiting and may
+    /// lead wall time. Returns an error if a value is invalid, logical time
+    /// does not fit the format, or minting cannot obtain required entropy.
     pub fn mint(&self, values: &BTreeMap<String, FieldValue>) -> Result<Uuid, Error> {
         self.mint_at(values, unix_millis(SystemTime::now()))
     }
@@ -60,11 +73,13 @@ impl Generator {
             Some((timestamp, sequence)) if wall_ms <= timestamp => {
                 if sequence < mask(self.format.fields[self.counter_index].bits) {
                     (timestamp, sequence + 1)
+                } else if timestamp < self.last_timestamp {
+                    (timestamp + 1, 0)
                 } else {
-                    let next = timestamp.checked_add(1).ok_or_else(|| {
-                        Error("logical timestamp is outside the representable range".into())
-                    })?;
-                    (next, 0)
+                    return Err(Error(format!(
+                        "{}: logical timestamp cannot advance past {} Unix milliseconds",
+                        self.format.fields[0].name, self.last_timestamp
+                    )));
                 }
             }
             _ => (wall_ms, 0),

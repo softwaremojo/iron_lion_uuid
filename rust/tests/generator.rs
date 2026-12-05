@@ -1,4 +1,8 @@
-use std::collections::BTreeMap;
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Barrier,
+    thread,
+};
 
 use iron_lion_uuid::{FieldValue::Integer, Format, Generator};
 
@@ -67,4 +71,68 @@ fn rejects_caller_overrides_of_generated_fields() {
         assert!(err.to_string().contains(generated_field));
         assert!(err.to_string().contains("generated"));
     }
+}
+
+#[test]
+fn a_counterless_format_still_round_trips_through_the_codec() {
+    let format = Format::from_json(
+        r#"{"spec_version":1,"version":8,"payload_bits":122,"fields":[
+          {"name":"born","kind":"time","bits":48,"offset":0,"epoch_ms":0},
+          {"name":"tenant","kind":"value","bits":74,"offset":48}
+        ]}"#,
+    )
+    .unwrap();
+    let values = BTreeMap::from([("born".into(), Integer(100)), ("tenant".into(), Integer(7))]);
+    assert_eq!(
+        format.decode(format.encode(&values).unwrap()).unwrap(),
+        values
+    );
+    let err = Generator::new(format).unwrap_err();
+    assert!(err.to_string().contains("requires a counter field"));
+}
+
+#[test]
+fn concurrent_workers_never_repeat_a_pair_or_id() {
+    const WORKERS: usize = 8;
+    const MINTS_PER_WORKER: usize = 256;
+    let format = format();
+    let generator = Generator::new(format.clone()).unwrap();
+    let start = Barrier::new(WORKERS);
+    let results = thread::scope(|scope| {
+        let handles: Vec<_> = (0..WORKERS)
+            .map(|worker| {
+                let (generator, start) = (&generator, &start);
+                scope.spawn(move || {
+                    let values = BTreeMap::from([("tenant".into(), Integer(worker as i128))]);
+                    start.wait();
+                    (0..MINTS_PER_WORKER)
+                        .map(|_| generator.mint(&values).unwrap())
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| handle.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+
+    let mut ids = HashSet::new();
+    let mut pairs = HashSet::new();
+    for (worker, results) in results.into_iter().enumerate() {
+        for id in results {
+            assert!(ids.insert(id), "duplicate ID: {id}");
+            let decoded = format.decode(id).unwrap();
+            assert_eq!(decoded["tenant"], Integer(worker as i128));
+            assert!(
+                matches!(
+                    (&decoded["born"], &decoded["tick"]),
+                    (Integer(timestamp), Integer(counter)) if pairs.insert((*timestamp, *counter))
+                ),
+                "repeated or invalid pair in {id}"
+            );
+        }
+    }
+    assert_eq!(ids.len(), WORKERS * MINTS_PER_WORKER);
+    assert_eq!(pairs.len(), ids.len());
 }
