@@ -35,7 +35,7 @@ module IronLion
       private
 
       def iron_lion_table?
-        table_exists? && with_connection { Installer.iron_lion_table?(_1, table_name) }
+        table_exists? && with_connection { Installer.iron_lion_table?(it, table_name) }
       end
     end
 

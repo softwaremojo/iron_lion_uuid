@@ -73,7 +73,7 @@ RSpec.describe IronLion::Installer, :active_record do
 
     it "fills ids for bulk inserts too" do
       rows = Shop::Order.insert_all([{ tenant_id: 1 }, { tenant_id: 2 }], returning: :id).rows.flatten
-      expect(rows.map { parse(_1).tenant }).to eq([1, 2])
+      expect(rows.map { parse(it).tenant }).to eq([1, 2])
     end
 
     it "finds the record from a bare id" do

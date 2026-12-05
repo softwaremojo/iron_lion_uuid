@@ -165,7 +165,7 @@ RSpec.describe IronLion::Postgres, :postgres do
 
     def insert(columns)
       names = columns.keys.join(", ")
-      placeholders = Array.new(columns.size) { "$#{_1 + 1}" }.join(", ")
+      placeholders = Array.new(columns.size) { "$#{it + 1}" }.join(", ")
       value("INSERT INTO orders (#{names}) VALUES (#{placeholders}) RETURNING id", *columns.values)
     end
 

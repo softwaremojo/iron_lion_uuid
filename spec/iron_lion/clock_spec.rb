@@ -28,7 +28,7 @@ RSpec.describe IronLion::Clock do
   it "never repeats under contention" do
     format = IronLion.define { sequence bits: 4 }
     ids = Array.new(8) { Thread.new { Array.new(2000) { format.generate } } }.flat_map(&:value)
-    pairs = ids.map { [_1.created_at, _1.sequence] }
+    pairs = ids.map { [it.created_at, it.sequence] }
     expect(pairs.uniq.size).to eq(ids.size)
   end
 end

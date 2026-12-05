@@ -18,12 +18,12 @@ module IronLion
       matches = corrections(typed, known)
       return message if matches.empty?
 
-      "#{message}. Did you mean #{matches.map { "#{_1}#{suffix}" }.join(' or ')}?"
+      "#{message}. Did you mean #{matches.map { "#{it}#{suffix}" }.join(' or ')}?"
     end
 
     def corrections(typed, known)
       checker = DidYouMean::SpellChecker.new(dictionary: known.map(&:to_s))
-      Array(typed).flat_map { checker.correct(_1.to_s) }.uniq
+      Array(typed).flat_map { checker.correct(it.to_s) }.uniq
     end
   end
 end

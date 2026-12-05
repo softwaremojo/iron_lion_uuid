@@ -43,7 +43,7 @@ RSpec.describe "The model field" do
     end
 
     it "fills its numbers up to the field's capacity" do
-      15.times { format.generate(model: "Model#{_1}") }
+      15.times { format.generate(model: "Model#{it}") }
       expect { format.generate(model: "OneTooMany") }.to raise_error(IronLion::OverflowError, /table is full/)
     end
   end
@@ -51,7 +51,7 @@ RSpec.describe "The model field" do
   describe IronLion::ModelTable do
     it "numbers models from 1 in first-seen order" do
       table = described_class.new
-      expect(%w[User Order User].map { table.id_for(_1) }).to eq([1, 2, 1])
+      expect(%w[User Order User].map { table.id_for(it) }).to eq([1, 2, 1])
       expect(table.name_for(2)).to eq("Order")
     end
 

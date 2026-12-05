@@ -5,7 +5,7 @@ require "open3"
 require "rbconfig"
 
 RSpec.describe "Defining a format" do
-  def layout(format) = format.fields.map { [_1.name, _1.kind, _1.bits] }
+  def layout(format) = format.fields.map { [it.name, it.kind, it.bits] }
 
   it "implies a leading 48-bit created_at and fills the rest with random" do
     format = IronLion.define { tenant bits: 20 }
@@ -124,7 +124,7 @@ RSpec.describe "Defining a format" do
         spot       geohash: 4
         sequence   bits: 8
       end
-      format.to_h[:fields].to_h { [_1[:name], _1] }
+      format.to_h[:fields].to_h { [it[:name], it] }
     end
 
     it "serialises value, model, counter, and random fields with lookup methods and from: markers" do
@@ -156,7 +156,7 @@ RSpec.describe "Defining a format" do
       table.id_for("Order")
       format = IronLion.define { model bits: 8, table: table }
 
-      model_spec = format.to_h[:fields].find { _1[:name] == :model }
+      model_spec = format.to_h[:fields].find { it[:name] == :model }
       expect(model_spec).not_to have_key(:table_path)
       expect(JSON.generate(format.to_h)).not_to include("Order")
     end

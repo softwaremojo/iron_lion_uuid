@@ -23,7 +23,7 @@ RSpec.describe "Spatial fields" do
     end
 
     it "accepts integers and hex in any case or with 0x" do
-      [cell.to_i(16), cell.upcase, "0x#{cell}", " #{cell} "].each { expect(cell_for(cell: _1)).to eq(cell) }
+      [cell.to_i(16), cell.upcase, "0x#{cell}", " #{cell} "].each { expect(cell_for(cell: it)).to eq(cell) }
     end
 
     it "trims finer cells to their parent, like cellToParent" do
@@ -84,14 +84,14 @@ RSpec.describe "Spatial fields" do
 
     it "decodes a known geohash to its known centre" do
       location = IronLion.define { spot geohash: 5 }.generate(spot: "ezs42").spot
-      expect(location.to_a.map { _1.round(3) }).to eq([42.605, -5.603])
+      expect(location.to_a.map { it.round(3) }).to eq([42.605, -5.603])
     end
 
     it "accepts the shapes positions come in" do
       point = Struct.new(:lat, :lng).new(*jutland)
       inputs = [jutland, { lat: jutland[0], lon: jutland[1] }, { "latitude" => jutland[0], "longitude" => jutland[1] },
                 point, "U4PRUYDQQVJXYZ", :u4pruydqqvj, spot_for(spot: jutland)]
-      inputs.each { expect(spot_for(spot: _1).geohash).to eq("u4pruydqqvj") }
+      inputs.each { expect(spot_for(spot: it).geohash).to eq("u4pruydqqvj") }
     end
 
     it "infers the position from a record's own coordinates" do

@@ -29,9 +29,9 @@ module IronLion
         field
       end.freeze
 
-      @by_name = @fields.to_h { [_1.name, _1] }.freeze
+      @by_name = @fields.to_h { [it.name, it] }.freeze
       @time = @fields.first
-      @counter = @fields.find { _1.behavior.sequence_source? }
+      @counter = @fields.find { it.behavior.sequence_source? }
       @clock = Clock.new(@counter&.max)
       @id_class = build_id_class
 
@@ -42,7 +42,7 @@ module IronLion
 
     # Fields with a `from:` resolver. Resolvers only run in Ruby, so ids for
     # a format with any of them are minted in Ruby rather than by the database.
-    def from_fields = fields.reject { _1.behavior.resolver.nil? }
+    def from_fields = fields.reject { it.behavior.resolver.nil? }
 
     def generate(record = nil, **values)
       reject_unknown! values
@@ -78,7 +78,7 @@ module IronLion
 
     # Resolves a model class, name, or number through this format's model field.
     def model_id(model)
-      field = @fields.find { _1.behavior.model_number? } or
+      field = @fields.find { it.behavior.model_number? } or
         raise ConfigurationError, "this format has no model field"
 
       field.behavior.encode(field, model)
@@ -95,7 +95,7 @@ module IronLion
     end
 
     def inspect
-      "#<IronLion::Format #{@fields.map { "#{_1.name}:#{_1.bits}" }.join(' ')}>"
+      "#<IronLion::Format #{@fields.map { "#{it.name}:#{it.bits}" }.join(' ')}>"
     end
 
     private
