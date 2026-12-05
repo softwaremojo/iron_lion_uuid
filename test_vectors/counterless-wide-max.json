@@ -1,0 +1,39 @@
+{
+  "format": {
+    "spec_version": 1,
+    "version": 8,
+    "payload_bits": 122,
+    "fields": [
+      {
+        "name": "stamp",
+        "kind": "time",
+        "bits": 2,
+        "offset": 0,
+        "epoch_ms": -3
+      },
+      {
+        "name": "shard",
+        "kind": "value",
+        "bits": 119,
+        "offset": 2
+      },
+      {
+        "name": "salt",
+        "kind": "random",
+        "bits": 1,
+        "offset": 121
+      }
+    ]
+  },
+  "inputs": {
+    "stamp": 0,
+    "shard": 664613997892457936451903530140172287,
+    "salt": 1
+  },
+  "uuid": "ffffffff-ffff-8fff-bfff-ffffffffffff",
+  "decoded": {
+    "stamp": 0,
+    "shard": 664613997892457936451903530140172287,
+    "salt": 1
+  }
+}

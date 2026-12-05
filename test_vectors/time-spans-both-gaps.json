@@ -1,0 +1,39 @@
+{
+  "format": {
+    "spec_version": 1,
+    "version": 8,
+    "payload_bits": 122,
+    "fields": [
+      {
+        "name": "stamp",
+        "kind": "time",
+        "bits": 61,
+        "offset": 0,
+        "epoch_ms": -101
+      },
+      {
+        "name": "nonce",
+        "kind": "random",
+        "bits": 1,
+        "offset": 61
+      },
+      {
+        "name": "serial",
+        "kind": "counter",
+        "bits": 60,
+        "offset": 62
+      }
+    ]
+  },
+  "inputs": {
+    "stamp": 2305843009213693850,
+    "nonce": 1,
+    "serial": 1152921504606846975
+  },
+  "uuid": "ffffffff-ffff-8fff-bfff-ffffffffffff",
+  "decoded": {
+    "stamp": 2305843009213693850,
+    "nonce": 1,
+    "serial": 1152921504606846975
+  }
+}

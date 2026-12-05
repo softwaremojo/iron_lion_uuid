@@ -1,0 +1,50 @@
+{
+  "format": {
+    "spec_version": 1,
+    "version": 8,
+    "payload_bits": 122,
+    "fields": [
+      {
+        "name": "created_at",
+        "kind": "time",
+        "bits": 1,
+        "offset": 0,
+        "epoch_ms": 0
+      },
+      {
+        "name": "code",
+        "kind": "text",
+        "bits": 119,
+        "offset": 1,
+        "chars": 23,
+        "record_methods": [
+          "iron_lion_code",
+          "code_id",
+          "code"
+        ]
+      },
+      {
+        "name": "flag",
+        "kind": "value",
+        "bits": 2,
+        "offset": 120,
+        "record_methods": [
+          "iron_lion_flag",
+          "flag_id",
+          "flag"
+        ]
+      }
+    ]
+  },
+  "inputs": {
+    "created_at": 1,
+    "code": "zzzzzzzzzzzzzzzzzzzzzzz",
+    "flag": 2
+  },
+  "uuid": "fb8c0cf4-815e-8ef6-bd00-1d41d41d41d2",
+  "decoded": {
+    "created_at": 1,
+    "code": "zzzzzzzzzzzzzzzzzzzzzzz",
+    "flag": 2
+  }
+}

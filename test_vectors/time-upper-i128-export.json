@@ -1,0 +1,32 @@
+{
+  "format": {
+    "spec_version": 1,
+    "version": 8,
+    "payload_bits": 122,
+    "fields": [
+      {
+        "name": "born",
+        "kind": "time",
+        "bits": 1,
+        "offset": 0,
+        "epoch_ms": 170141183460469231731687303715884105727
+      },
+      {
+        "name": "tenant",
+        "kind": "value",
+        "bits": 121,
+        "offset": 1,
+        "record_methods": ["iron_lion_tenant", "tenant_id", "tenant"]
+      }
+    ]
+  },
+  "inputs": {
+    "born": 170141183460469231731687303715884105727,
+    "tenant": 7
+  },
+  "uuid": "00000000-0000-8000-8000-000000000007",
+  "decoded": {
+    "born": 170141183460469231731687303715884105727,
+    "tenant": 7
+  }
+}

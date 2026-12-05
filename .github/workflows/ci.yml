@@ -44,16 +44,29 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake
 
-  # The main ruleset requires a check named `test`. It passes only when the
-  # suite passed on every Ruby in the matrix.
+  rust:
+    name: Rust codec
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - run: cargo +stable fmt --check
+      - run: cargo +stable test --locked
+
+  # The main ruleset requires a check named `test`. Both the Ruby/Postgres
+  # matrix and the standalone Rust codec must pass.
   test:
-    needs: suite
+    needs: [suite, rust]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Check every Ruby passed
+      - name: Check Ruby/Postgres and Rust passed
         env:
           SUITE_RESULT: ${{ needs.suite.result }}
+          RUST_RESULT: ${{ needs.rust.result }}
         run: |
-          echo "suite: $SUITE_RESULT"
-          test "$SUITE_RESULT" = success
+          echo "suite: $SUITE_RESULT; rust: $RUST_RESULT"
+          test "$SUITE_RESULT" = success && test "$RUST_RESULT" = success

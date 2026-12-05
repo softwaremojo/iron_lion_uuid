@@ -306,6 +306,12 @@ back ends (such as `IronLion::Postgres` or a future Rust crate):
   real database.
 - `IronLion.format.to_h` describes the format as plain data.
 
+## Rust explicit codec
+
+The standalone crate in `rust/` loads v1 format JSON using `Format::from_json`,
+then encodes and decodes UUIDv8s without Ruby or PostgreSQL. See [the Rust crate
+README](rust/README.md) for an example and supported field kinds.
+
 ## Development
 
 ```bash

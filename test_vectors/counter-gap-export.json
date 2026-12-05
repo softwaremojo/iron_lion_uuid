@@ -1,0 +1,53 @@
+{
+  "format": {
+    "spec_version": 1,
+    "version": 8,
+    "payload_bits": 122,
+    "fields": [
+      {
+        "name": "created_at",
+        "kind": "time",
+        "bits": 46,
+        "offset": 0,
+        "epoch_ms": 1767225600000
+      },
+      {
+        "name": "tenant",
+        "kind": "value",
+        "bits": 10,
+        "offset": 46,
+        "record_methods": [
+          "iron_lion_tenant",
+          "tenant_id",
+          "tenant"
+        ],
+        "from": true
+      },
+      {
+        "name": "sequence",
+        "kind": "counter",
+        "bits": 9,
+        "offset": 56
+      },
+      {
+        "name": "random",
+        "kind": "random",
+        "bits": 57,
+        "offset": 65
+      }
+    ]
+  },
+  "inputs": {
+    "created_at": 21783223943868,
+    "tenant": 677,
+    "sequence": 425,
+    "random": 81985529216486895
+  },
+  "uuid": "48d159e2-6af2-8a5d-9323-456789abcdef",
+  "decoded": {
+    "created_at": 21783223943868,
+    "tenant": 677,
+    "sequence": 425,
+    "random": 81985529216486895
+  }
+}
