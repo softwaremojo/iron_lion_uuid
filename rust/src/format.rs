@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use serde::Deserialize;
+use serde::{de::DeserializeOwned, Deserialize, Deserializer};
 use serde_json::value::RawValue;
 
 use crate::spatial::Spatial;
@@ -43,19 +43,55 @@ struct Spec<'a> {
 }
 
 #[derive(Deserialize)]
-struct FieldSpec {
+struct FieldSpec<'a> {
     name: String,
     kind: String,
     bits: u8,
     offset: u8,
-    epoch_ms: Option<i128>,
-    resolution: Option<u8>,
-    chars: Option<u8>,
+    #[serde(borrow, default, deserialize_with = "present_option")]
+    epoch_ms: Option<&'a RawValue>,
+    #[serde(borrow, default, deserialize_with = "present_option")]
+    resolution: Option<&'a RawValue>,
+    #[serde(borrow, default, deserialize_with = "present_option")]
+    chars: Option<&'a RawValue>,
+}
+
+impl FieldSpec<'_> {
+    fn validate_options(&self) -> Result<(), Error> {
+        for (key, option, allowed) in [
+            ("epoch_ms", self.epoch_ms, &["time"][..]),
+            ("resolution", self.resolution, &["h3"][..]),
+            ("chars", self.chars, &["text", "geohash"][..]),
+        ] {
+            if option.is_some() && !allowed.contains(&self.kind.as_str()) {
+                return Err(Error(format!(
+                    "{}: {} field does not accept {key} (only for {})",
+                    self.name,
+                    self.kind,
+                    allowed.join(" or ")
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    fn parse_option<T: DeserializeOwned>(
+        &self,
+        key: &str,
+        option: Option<&RawValue>,
+    ) -> Result<Option<T>, Error> {
+        let Some(raw) = option else {
+            return Ok(None);
+        };
+        serde_json::from_str(raw.get())
+            .map_err(|err| Error(format!("{}: invalid {key}: {err}", self.name)))
+    }
 }
 
 impl Format {
     /// Load v1 JSON as authored directly or exported by Ruby's `Format#to_h`.
-    /// Ruby lookup metadata is ignored; no application values are resolved here.
+    /// Known layout settings are valid only on their corresponding kinds.
+    /// Ruby lookup metadata and unknown keys are ignored.
     pub fn from_json(json: &str) -> Result<Self, Error> {
         require_object(json, "format")?;
         let spec: Spec<'_> = serde_json::from_str(json).map_err(json_error)?;
@@ -78,7 +114,7 @@ impl Format {
         Self::from_fields(fields)
     }
 
-    fn from_fields(specs: Vec<FieldSpec>) -> Result<Self, Error> {
+    fn from_fields(specs: Vec<FieldSpec<'_>>) -> Result<Self, Error> {
         let mut names = HashSet::new();
         let mut fields = Vec::new();
         let mut used = 0;
@@ -89,7 +125,10 @@ impl Format {
         for spec in &specs {
             let name = &spec.name;
             if !valid_field_name(name) {
-                return Err(Error(format!("invalid field name: {name:?}")));
+                return Err(Error(format!(
+                    "invalid field name {name:?}: names must start with a lowercase ASCII letter or '_' \
+                     and continue with lowercase ASCII letters, digits or '_'"
+                )));
             }
             if !names.insert(name) {
                 return Err(Error(format!("duplicate field: {name}")));
@@ -107,13 +146,14 @@ impl Format {
             if used > PAYLOAD_BITS {
                 return Err(Error(format!("{name}: layout exceeds {PAYLOAD_BITS} bits")));
             }
+            spec.validate_options()?;
             let kind = match spec.kind.as_str() {
                 "time" if spec.offset != 0 => {
                     return Err(Error("format must have one leading time field".into()));
                 }
                 "time" => {
                     let epoch_ms = spec
-                        .epoch_ms
+                        .parse_option::<i128>("epoch_ms", spec.epoch_ms)?
                         .ok_or_else(|| Error(format!("{name}: missing epoch_ms")))?;
                     if epoch_ms.checked_add(mask(spec.bits)).is_none() {
                         return Err(Error(format!(
@@ -133,10 +173,22 @@ impl Format {
                 }
                 "random" => Kind::Random,
                 "text" => Kind::Text {
-                    chars: crate::text::precision(name, spec.chars, spec.bits)?,
+                    chars: crate::text::precision(
+                        name,
+                        spec.parse_option("chars", spec.chars)?,
+                        spec.bits,
+                    )?,
                 },
-                "h3" => Kind::Spatial(Spatial::h3(name, spec.bits, spec.resolution)?),
-                "geohash" => Kind::Spatial(Spatial::geohash(name, spec.bits, spec.chars)?),
+                "h3" => Kind::Spatial(Spatial::h3(
+                    name,
+                    spec.bits,
+                    spec.parse_option("resolution", spec.resolution)?,
+                )?),
+                "geohash" => Kind::Spatial(Spatial::geohash(
+                    name,
+                    spec.bits,
+                    spec.parse_option("chars", spec.chars)?,
+                )?),
                 kind => return Err(Error(format!("{name}: unsupported field kind {kind:?}"))),
             };
             fields.push(Field {
@@ -175,9 +227,16 @@ fn require_object(json: &str, what: &str) -> Result<(), Error> {
     Ok(())
 }
 
-fn parse_field(json: &str) -> Result<FieldSpec, Error> {
+fn parse_field(json: &str) -> Result<FieldSpec<'_>, Error> {
     require_object(json, "field")?;
     serde_json::from_str(json).map_err(json_error)
+}
+
+fn present_option<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<&'de RawValue>, D::Error> {
+    // Keep explicit null distinct from an absent key until kind validation.
+    <&RawValue>::deserialize(deserializer).map(Some)
 }
 
 fn json_error(err: serde_json::Error) -> Error {

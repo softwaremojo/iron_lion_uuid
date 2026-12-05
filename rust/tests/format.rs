@@ -13,7 +13,53 @@ fn layout() -> Value {
 
 #[test]
 fn loads_valid_v1_layout_with_ruby_lookup_metadata() {
-    assert!(Format::from_json(&layout().to_string()).is_ok());
+    let mut json = layout();
+    json["fields"][1]["table_path"] = json!("db/model_ids.yml");
+    json["fields"][1]["future_extension"] = json!({"chars": 3});
+    json["future_extension"] = json!(true);
+    assert!(Format::from_json(&json.to_string()).is_ok());
+}
+
+#[test]
+fn explains_field_name_syntax_for_invalid_names() {
+    let mut json = layout();
+    json["fields"][1]["name"] = json!("_tenant2");
+    assert!(Format::from_json(&json.to_string()).is_ok());
+    for name in ["", "1tenant", "Tenant", "ténant", "tenant-id"] {
+        json["fields"][1]["name"] = json!(name);
+        let error = Format::from_json(&json.to_string())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(&format!("{name:?}")), "{error}");
+        assert!(
+            error.contains("start with a lowercase ASCII letter or '_'"),
+            "{error}"
+        );
+        assert!(
+            error.contains("continue with lowercase ASCII letters, digits or '_'"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn rejects_kind_specific_keys_on_the_wrong_kind() {
+    for (index, field, kind, key, value) in [
+        (1, "tenant", "value", "chars", json!(1)),
+        (0, "created_at", "time", "resolution", json!(null)),
+        (2, "sequence", "counter", "epoch_ms", json!(0)),
+        (3, "random", "random", "chars", json!({})),
+    ] {
+        let mut json = layout();
+        json["fields"][index][key] = value;
+        let error = Format::from_json(&json.to_string())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(field) && error.contains(kind) && error.contains(key),
+            "{error}"
+        );
+    }
 }
 
 #[test]
