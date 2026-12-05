@@ -31,8 +31,15 @@ ends.
 
 ## Scope
 
-Postgres only. Other databases use Ruby generation. ActiveRecord leaves a nil id to the
-database and reads it back with `RETURNING`.
+The SQL back end is Postgres only. For an eligible Postgres table (a `uuid` primary
+key with no default), ActiveRecord normally leaves a missing id to the trigger and
+reads it back with `RETURNING`. If the format has a `from:` field, a `before_create`
+callback assigns the missing id in Ruby. Raw SQL and `insert_all` bypass the callback;
+the trigger remains installed for them.
+
+On other databases, there is no IronLion trigger or automatic Rails id assignment.
+The application calls `IronLion.generate(record).to_s` and assigns the id before
+saving, as shown in the [Rails README example](../README.md#rails-without-postgres).
 
 ## Specs
 

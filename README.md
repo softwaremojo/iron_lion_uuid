@@ -158,7 +158,7 @@ bin/rails generate iron_lion:install
 ```
 
 This creates `config/initializers/iron_lion.rb` and `config/iron_lion.yml`.
-Tables with a `uuid` primary key and no default receive IronLion ids:
+On Postgres, tables with a `uuid` primary key and no default receive IronLion ids:
 
 ```ruby
 create_table :orders, id: :uuid, default: nil do |t|
@@ -175,10 +175,23 @@ end
   Postgres; `IronLion.find(id)` still instantiates the subclass.
 - **Model table mode:** `config/iron_lion.yml` assigns new models in
   development and test, and is read-only in other environments.
-- **`from:` resolvers:** because `from:` callables run only in Ruby, any format
-  with a `from:` field mints ActiveRecord ids in a `before_create` callback
-  instead of relying on the trigger. The trigger remains installed for raw SQL
-  and `insert_all`, which read columns or `iron_lion.<field>` settings.
+- **`from:` resolvers:** on eligible Postgres tables, when the format has a
+  `from:` field, a `before_create` callback assigns missing ids in Ruby instead
+  of relying on the trigger. Raw SQL and `insert_all` bypass the callback;
+  the trigger remains installed and reads columns or `iron_lion.<field>` settings.
+
+### Rails without Postgres
+
+On other databases, such as SQLite, IronLion does not install a trigger or
+assign ids automatically. Use a primary key that can store a UUID string (for
+example, `id: :string` on SQLite). Once IronLion is configured, generate and
+assign the id before saving:
+
+```ruby
+order = Order.new(tenant_id: 7)
+order.id = IronLion.generate(order).to_s
+order.save!
+```
 
 ## Postgres
 

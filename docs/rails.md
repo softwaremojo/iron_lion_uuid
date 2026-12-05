@@ -10,12 +10,17 @@ README.md § Rails describes the behaviour users see; this file covers how it is
   assign new numbers only when `Rails.env.local?`.
 - The Railtie prepends `IronLion::DatabaseTasks` to ActiveRecord's DatabaseTasks, so
   `migrate` and `load_schema` rerun `IronLion::Installer`.
-- `IronLion::Installer` installs the functions and triggers through an ActiveRecord
-  connection. It triggers every model table whose primary key is a uuid with no default.
-  That rule lives in `Installer.iron_lion_table?`.
-- When the format has any `from:` field, `IronLion::RecordIds` (included into
-  `ActiveRecord::Base` by the Railtie) mints ids in Ruby before create, because the
-  trigger can't run Ruby resolvers. The trigger stays, for raw SQL.
+- On Postgres, `IronLion::Installer` installs the functions and adds a trigger to
+  each model table whose primary key is a `uuid` with no default. That rule lives
+  in `Installer.iron_lion_table?`.
+- On those tables, when the format has any `from:` field, `IronLion::RecordIds`
+  (included into `ActiveRecord::Base` by the Railtie) assigns missing ids in Ruby
+  before create, because the trigger can't run Ruby resolvers. Raw SQL and
+  `insert_all` bypass the callback and still use the trigger for missing ids.
+- On other databases, IronLion neither installs a trigger nor assigns ids
+  automatically. The application calls `IronLion.generate(record).to_s` and
+  assigns the id before saving; see the
+  [Rails README example](../README.md#rails-without-postgres).
 - `Id#record` and `IronLion.find` fetch an id's row through its model field.
 - The generator (`lib/generators/iron_lion/`) writes the initializer and
   `config/iron_lion.yml`.
