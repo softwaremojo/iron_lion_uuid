@@ -99,15 +99,20 @@ lockfile, so building the core crate does not pull in Bevy.
 
 ## Verification
 
-From the repository root:
+From the repository root, with a local PostgreSQL server running. The vector
+checks use a session-owned database and drop it on exit:
 
 ```sh
 cargo fmt --manifest-path rust/Cargo.toml --check
 cargo test --locked --manifest-path rust/Cargo.toml
 
-createdb iron_lion_test  # once, against a local PostgreSQL server
-IRON_LION_TEST_DATABASE_URL=postgres:///iron_lion_test IRON_LION_REQUIRE_DATABASE=1 \
-  bundle exec rspec spec/iron_lion/compatibility_vectors_spec.rb spec/iron_lion/postgres_vectors_spec.rb
+(
+  db="iron_lion_test_rust_$$"
+  createdb "$db" || exit 1
+  trap 'dropdb "$db"' EXIT
+  IRON_LION_TEST_DATABASE_URL="postgres:///$db" IRON_LION_REQUIRE_DATABASE=1 \
+    bundle exec rspec spec/iron_lion/compatibility_vectors_spec.rb spec/iron_lion/postgres_vectors_spec.rb
+)
 ```
 
 The two Ruby specs run as part of `bundle exec rake`. CI requires a working
