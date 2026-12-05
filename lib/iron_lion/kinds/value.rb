@@ -16,7 +16,8 @@ module IronLion
       def env_value(field, key, raw)
         Integer(raw, 10)
       rescue ArgumentError
-        raise InvalidValueError, "ENV[#{key.inspect}] is #{raw.inspect}; #{field.name} needs an integer"
+        raise InvalidValueError,
+              "ENV[#{key.inspect}] is #{raw.inspect}; #{field.name} needs an integer"
       end
 
       def encode(field, value)

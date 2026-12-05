@@ -17,7 +17,8 @@ RSpec.describe IronLion::ModelTable, ".default" do
     described_class.default_assign = false
 
     implied = IronLion.define { model bits: 8 }.fields[1].behavior.table
-    named = IronLion.define { model bits: 8, table: "elsewhere.yml" }.fields[1].behavior.table
+    named_format = IronLion.define { model bits: 8, table: "elsewhere.yml" }
+    named = named_format.fields[1].behavior.table
 
     expect([implied.path, implied.assign?]).to eq(["config/iron_lion.yml", false])
     expect([named.path, named.assign?]).to eq(["elsewhere.yml", false])

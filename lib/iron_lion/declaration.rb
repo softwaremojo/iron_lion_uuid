@@ -37,11 +37,14 @@ module IronLion
       declarations = declarations.dup
       check_unique!(declarations)
       check_time!(declarations)
-      declarations.unshift(implied_time) if declarations.none? { it.behavior.clock_source? }
+      needs_time = declarations.none? { it.behavior.clock_source? }
+      declarations.unshift(implied_time) if needs_time
+
       counters = declarations.select { it.behavior.sequence_source? }
 
       if counters.size > 1
-        raise ConfigurationError, "a format has at most one counter; found #{counters.map(&:name).join(', ')}"
+        raise ConfigurationError,
+              "a format has at most one counter; found #{counters.map(&:name).join(', ')}"
       end
 
       fill_remainder(declarations)
@@ -49,15 +52,23 @@ module IronLion
 
     def check_unique!(declarations)
       duplicates = declarations.map(&:name).tally.select { |_, count| count > 1 }.keys
-      raise ConfigurationError, "#{duplicates.join(', ')} declared more than once" unless duplicates.empty?
+      return if duplicates.empty?
+
+      raise ConfigurationError,
+            "#{duplicates.join(', ')} declared more than once"
     end
 
     def check_time!(declarations)
       times = declarations.select { it.behavior.clock_source? }
-      raise ConfigurationError, "a format has one time field; found #{times.map(&:name).join(', ')}" if times.size > 1
+      if times.size > 1
+        raise ConfigurationError,
+              "a format has one time field; found #{times.map(&:name).join(', ')}"
+      end
+
       return if times.empty? || declarations.first.behavior.clock_source?
 
-      raise ConfigurationError, "#{times.first.name} must be declared first: IronLion ids always sort by creation time"
+      raise ConfigurationError,
+            "#{times.first.name} must be declared first: IronLion ids always sort by creation time"
     end
 
     def fill_remainder(declarations)
@@ -76,7 +87,8 @@ module IronLion
         last = declarations.pop
         declarations << last.with(bits: last.bits + spare)
       elsif declarations.any? { it.name == :random }
-        raise ConfigurationError, "#{spare} bits are spare; declare `random` last so it can absorb them"
+        raise ConfigurationError,
+              "#{spare} bits are spare; declare `random` last so it can absorb them"
       else
         declarations << implied_random(spare)
       end
@@ -92,7 +104,8 @@ module IronLion
 
     def validate_name!(name)
       unless name.to_s.match?(NAME)
-        raise ConfigurationError, "#{name.inspect} is not a usable field name (use snake_case)"
+        raise ConfigurationError,
+              "#{name.inspect} is not a usable field name (use snake_case)"
       end
       return unless RESERVED.include?(name) || Id.public_method_defined?(name, false)
 
@@ -109,7 +122,12 @@ module IronLion
 
     # A declaration with no kind keyword may have a mistyped one (`bit: 20`).
     def needs_width(name, options)
-      Suggestion.append("#{name} needs a width, e.g. `#{name} bits: 16`", options.keys, Kinds.keywords, suffix: ":")
+      Suggestion.append(
+        "#{name} needs a width, e.g. `#{name} bits: 16`",
+        options.keys,
+        Kinds.keywords,
+        suffix: ":"
+      )
     end
   end
 end

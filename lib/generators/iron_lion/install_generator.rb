@@ -8,7 +8,8 @@ module IronLion
     class InstallGenerator < ::Rails::Generators::Base
       source_root File.expand_path("templates", __dir__)
 
-      desc "Configures IronLion ids: an initializer with your format and config/iron_lion.yml for model numbers."
+      desc "Configures IronLion ids: an initializer with your format " \
+           "and config/iron_lion.yml for model numbers."
 
       def create_initializer
         template "initializer.rb", "config/initializers/iron_lion.rb"

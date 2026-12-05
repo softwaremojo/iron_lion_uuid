@@ -37,7 +37,9 @@ RSpec.configure do |config|
     if ActiveRecordHelpers.connected?
       connection = ActiveRecord::Base.connection
       connection.begin_transaction(joinable: false)
-      connection.execute("CREATE SCHEMA iron_lion_spec; SET LOCAL search_path = iron_lion_spec, public")
+      connection.execute(
+        "CREATE SCHEMA iron_lion_spec; SET LOCAL search_path = iron_lion_spec, public"
+      )
       connection.schema_cache.clear!
       begin
         example.run

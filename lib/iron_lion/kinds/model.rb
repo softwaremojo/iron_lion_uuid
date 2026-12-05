@@ -41,7 +41,10 @@ module IronLion
         # STI subclasses share a table and take their base class's number.
         value = value.base_class if value.respond_to?(:base_class)
         return value.iron_lion_model_id if value.respond_to?(:iron_lion_model_id)
-        raise InvalidValueError, "#{value.inspect} is anonymous; only named classes get model ids" unless value.name
+        unless value.name
+          raise InvalidValueError,
+                "#{value.inspect} is anonymous; only named classes get model ids"
+        end
 
         table.id_for(value.name, capacity: field.max)
       end
@@ -50,8 +53,11 @@ module IronLion
         case table
         when ModelTable then table
         when nil then ModelTable.default
-        when String, Pathname then ModelTable.new(table, assign: ModelTable.default_assign)
-        else raise ConfigurationError, "model table: must be a path or an IronLion::ModelTable"
+        when String, Pathname
+          ModelTable.new(table, assign: ModelTable.default_assign)
+        else
+          raise ConfigurationError,
+                "model table: must be a path or an IronLion::ModelTable"
         end
       end
     end

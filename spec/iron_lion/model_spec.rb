@@ -19,7 +19,8 @@ RSpec.describe "The model field" do
     end
 
     it "refuses anonymous classes, which have no name to number" do
-      expect { format.generate(Struct.new(:a).new) }.to raise_error(IronLion::InvalidValueError, /anonymous/)
+      expect { format.generate(Struct.new(:a).new) }
+        .to raise_error(IronLion::InvalidValueError, /anonymous/)
     end
 
     it "honours #iron_lion_model on the record" do
@@ -44,7 +45,8 @@ RSpec.describe "The model field" do
 
     it "fills its numbers up to the field's capacity" do
       15.times { format.generate(model: "Model#{it}") }
-      expect { format.generate(model: "OneTooMany") }.to raise_error(IronLion::OverflowError, /table is full/)
+      expect { format.generate(model: "OneTooMany") }
+        .to raise_error(IronLion::OverflowError, /table is full/)
     end
   end
 
@@ -81,7 +83,9 @@ RSpec.describe "The model field" do
       described_class.new(path).id_for("User")
       table = described_class.new(path, assign: false)
       expect(table.id_for("User")).to eq(1)
-      expect { table.id_for("Order") }.to raise_error(IronLion::UnknownModelError, /Order has no IronLion model id/)
+      expect { table.id_for("Order") }.to raise_error(
+        IronLion::UnknownModelError, /Order has no IronLion model id/
+      )
     end
 
     it "refuses a file that gives one id to two models" do

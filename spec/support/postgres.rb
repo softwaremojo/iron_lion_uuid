@@ -56,7 +56,9 @@ RSpec.configure do |config|
     if PostgresHelpers.connection.nil?
       skip PostgresHelpers.unavailable(PostgresHelpers.error)
     else
-      db.exec("BEGIN; CREATE SCHEMA iron_lion_spec; SET LOCAL search_path = iron_lion_spec, public")
+      db.exec(
+        "BEGIN; CREATE SCHEMA iron_lion_spec; SET LOCAL search_path = iron_lion_spec, public"
+      )
       begin
         example.run
       ensure

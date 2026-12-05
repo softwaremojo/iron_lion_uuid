@@ -8,7 +8,9 @@ module CompatibilityVectors
 
   def self.each
     PATHS.each do |path|
-      yield File.basename(path, ".json"), JSON.parse(File.read(path), symbolize_names: true)
+      name = File.basename(path, ".json")
+      vector = JSON.parse(File.read(path), symbolize_names: true)
+      yield name, vector
     end
   end
 end

@@ -26,7 +26,10 @@ module IronLion
       end
 
       def to_s
-        lines = installed.map { |table, model| "  #{table}: IronLion ids (#{model})#{minted_in_ruby}" }
+        lines = installed.map do |table, model|
+          "  #{table}: IronLion ids (#{model})#{minted_in_ruby}"
+        end
+
         lines += skipped.map { |table, reason| "  #{table}: skipped, #{reason}" }
         lines.join("\n")
       end
@@ -83,7 +86,11 @@ module IronLion
         next skipped << [table, reason] if reason
 
         connection.execute(
-          postgres.trigger_sql(table, model: (model if model_field?), column: connection.primary_key(table))
+          postgres.trigger_sql(
+            table,
+            model: (model if model_field?),
+            column: connection.primary_key(table)
+          )
         )
         installed << [table, model.name]
       end
@@ -105,8 +112,11 @@ module IronLion
 
     # One model per table: the base class of each concrete hierarchy.
     def models_by_table
-      models
-        .select { |model| !model.abstract_class? && model.base_class == model && model.name }
+      concrete_models = models.select do |model|
+        !model.abstract_class? && model.base_class == model && model.name
+      end
+
+      concrete_models
         .select { |model| connection.data_source_exists?(model.table_name) }
         .to_h { |model| [model.table_name, model] }
         .sort.to_h

@@ -27,10 +27,11 @@ module IronLion
     HELPERS = File.read(File.join(__dir__, "postgres", "helpers.sql")).freeze
 
     FUNCTIONS = %w[
-      iron_lion_uuid iron_lion_assign_id iron_lion_setting iron_lion_missing iron_lion_int_bits
+      iron_lion_uuid iron_lion_assign_id iron_lion_setting iron_lion_missing
+      iron_lion_int_bits
       iron_lion_text_bits iron_lion_h3_bits iron_lion_geohash iron_lion_geohash_bits
-      iron_lion_random_bits iron_lion_to_uuid iron_lion_row iron_lion_row_h3 iron_lion_row_geohash
-      iron_lion_row_model
+      iron_lion_random_bits iron_lion_to_uuid iron_lion_row iron_lion_row_h3
+      iron_lion_row_geohash iron_lion_row_model
     ].freeze
 
     attr_reader :format, :spec
@@ -81,7 +82,9 @@ module IronLion
     def inputs = @spec[:fields].select { FieldSql.sql_type(it) }
 
     def uuid_function
-      parameters = inputs.map { "#{identifier(it[:name])} #{FieldSql.sql_type(it)} DEFAULT NULL" }
+      parameters = inputs.map do |field|
+        "#{identifier(field[:name])} #{FieldSql.sql_type(field)} DEFAULT NULL"
+      end
 
       <<~SQL.chomp
         CREATE FUNCTION iron_lion_uuid(
@@ -145,7 +148,8 @@ module IronLion
 
     def resolve_model_id(model)
       field = @spec[:fields].find { it[:kind] == :model } or
-        raise ConfigurationError, "this format has no model field, so trigger_sql takes no model:"
+        raise ConfigurationError,
+              "this format has no model field, so trigger_sql takes no model:"
 
       return @format.model_id(model) if @format
 
@@ -154,12 +158,14 @@ module IronLion
               "trigger_sql needs a numeric model id when initialized from a spec without table_path"
 
       name = model.is_a?(Module) ? model.name : model.to_s
-      ModelTable.new(path, assign: ModelTable.default_assign).id_for(name, capacity: (1 << field[:bits]) - 1)
+      table = ModelTable.new(path, assign: ModelTable.default_assign)
+      table.id_for(name, capacity: (1 << field[:bits]) - 1)
     end
 
     def normalize_spec(raw)
       unless raw.is_a?(Hash)
-        raise ConfigurationError, "expected an IronLion::Format or format spec Hash, not #{raw.class}"
+        raise ConfigurationError,
+              "expected an IronLion::Format or format spec Hash, not #{raw.class}"
       end
 
       spec = raw.transform_keys(&:to_sym)
@@ -184,12 +190,16 @@ module IronLion
     end
 
     def normalize_field(raw)
-      raise ConfigurationError, "each field in format spec must be a Hash" unless raw.is_a?(Hash)
+      unless raw.is_a?(Hash)
+        raise ConfigurationError,
+              "each field in format spec must be a Hash"
+      end
 
       field = raw.transform_keys(&:to_sym)
       kind = field[:kind]&.to_sym
       unless FieldSql::KNOWN_KINDS.include?(kind)
-        raise ConfigurationError, "unknown field kind #{field[:kind].inspect} in format spec"
+        raise ConfigurationError,
+              "unknown field kind #{field[:kind].inspect} in format spec"
       end
 
       field.merge(name: field[:name].to_s, kind: kind)

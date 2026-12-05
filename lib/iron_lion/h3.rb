@@ -33,7 +33,8 @@ module IronLion
 
       cell_resolution = (index >> 52) & 0xF
       if cell_resolution < resolution
-        raise ArgumentError, "is a resolution #{cell_resolution} cell, coarser than resolution #{resolution}"
+        raise ArgumentError,
+              "is a resolution #{cell_resolution} cell, coarser than resolution #{resolution}"
       end
 
       base_cell = (index >> 45) & 0x7F

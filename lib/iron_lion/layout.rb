@@ -33,7 +33,8 @@ module IronLion
       end
 
       unless (uuid >> 76) & 0xF == VERSION && (uuid >> 62) & 0b11 == VARIANT
-        raise ParseError, "#{hyphenate(uuid)} is not a UUIDv8, so it was not minted by IronLion"
+        raise ParseError,
+              "#{hyphenate(uuid)} is not a UUIDv8, so it was not minted by IronLion"
       end
 
       ((uuid >> 80) << 74) | (((uuid >> 64) & 0xFFF) << 62) | (uuid & LOW_MASK)
