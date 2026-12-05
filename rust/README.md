@@ -37,21 +37,43 @@ returns an error. Supply all fields explicitly, including counter and random
 fields when present. The codec never reads the clock or draws randomness. The
 caller chooses the layout for decoding; UUIDs do not carry a layout identifier.
 
+### Portable inputs and Rust normalization
+
+Bit parity with Ruby and PostgreSQL applies to the same layout and canonical,
+fully resolved inputs in the shared range. Supply lowercase ASCII alphanumeric
+text, valid H3 cells at the configured resolution (integer or lowercase hex
+without a prefix), and lowercase geohashes at the configured precision. Do not
+pad strings with whitespace. Noncanonical input acceptance, rejection, and
+normalization are not shared guarantees. The rules below describe Rust.
+
 Pass model IDs as `FieldValue::Integer`. The caller owns the number-to-model
 mapping; the codec checks only the field width and does not open model tables
 or run resolvers. For a `text` field, set `chars` to 1–23 and use the
 corresponding bijective base-36 bit width (e.g. 6 bits for 1 character, 26 bits
 for 5). Pass `FieldValue::Text` with a nonempty ASCII alphanumeric string up
-to that length. Decoded text is lowercase and preserves leading zeroes. Rust
-does not apply Unicode- or locale-specific case mappings.
+to that length. Rust folds ASCII uppercase to lowercase, preserves leading
+zeroes, and does not trim text fields. It rejects non-ASCII characters even
+if they have an ASCII lowercase mapping (for example, `K` to `k`).
 
-H3 fields take an integer cell index or `FieldValue::Text` containing a hex
-cell index (optional `0x` prefix). The codec validates the cell using `h3o`,
-maps finer cells to the configured parent, and rejects coarser cells. Decode
-returns the canonical lowercase hex index. Geohash fields take a geohash
-string and decode to its lowercase prefix at the configured precision,
-preserving leading zeroes. Convert coordinates to an H3 cell or geohash
-before calling the explicit codec.
+H3 fields take an integer cell index or `FieldValue::Text` containing 1–16 ASCII
+hex digits (either case, optional `0x` or `0X` prefix). Rust validates
+the entire cell with `h3o` before mapping a finer cell to the configured
+parent; it rejects coarser cells. For example, Rust rejects `8928308280ffff0`
+at resolution 8 because of the malformed unused digit, even though Ruby and
+PostgreSQL can discard that digit when packing the parent. Decode validates
+the reconstructed cell and returns its canonical lowercase hex index.
+
+Geohash fields take a string in either ASCII case, require at least the
+configured number of characters, and validate every digit, even in a suffix
+that will be discarded. Decode returns the lowercase prefix at the configured
+precision, preserving leading zeroes. Convert coordinates to an H3 cell or
+geohash before calling the explicit codec.
+
+For H3 and geohash strings, Rust's `str::trim` removes leading and trailing
+Unicode `White_Space` characters, including ASCII tabs and newlines and
+U+00A0 NO-BREAK SPACE. It does not remove internal whitespace, NUL, or
+U+200B ZERO WIDTH SPACE; those make the input invalid. This is not the same
+as Ruby's `strip` or PostgreSQL's default `btrim`.
 
 ## Automatic minting
 

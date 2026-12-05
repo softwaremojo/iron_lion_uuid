@@ -5,7 +5,7 @@ use iron_lion_uuid::{
     Format, Uuid,
 };
 
-const SPEC: &str = include_str!("../../test_vectors/spatial-normalized.json");
+const SPEC: &str = include_str!("../../test_vectors/spatial-canonical.json");
 
 fn layout() -> Format {
     let vector: serde_json::Value = serde_json::from_str(SPEC).unwrap();
@@ -40,10 +40,50 @@ fn spatial_layout_rejects_missing_out_of_range_and_inconsistent_precision() {
 fn inputs() -> BTreeMap<String, iron_lion_uuid::FieldValue> {
     BTreeMap::from([
         ("created_at".into(), Integer(1767225600000)),
-        ("cell".into(), Text("8928308280fffff".into())),
+        ("cell".into(), Text("8828308281fffff".into())),
         ("spot".into(), Text("u4pruydq".into())),
         ("random".into(), Integer(5)),
     ])
+}
+
+#[test]
+fn spatial_fields_trim_unicode_whitespace_and_reduce_valid_finer_inputs() {
+    let format = layout();
+    let expected = Uuid::parse_str("019b76da-a800-8283-820a-06895bebccb5").unwrap();
+    let mut fields = inputs();
+    for whitespace in [" ", "\t\r\n", "\u{a0}", "\u{2003}"] {
+        fields.insert(
+            "cell".into(),
+            Text(format!("{whitespace}0X8928308280FFFFF{whitespace}")),
+        );
+        fields.insert(
+            "spot".into(),
+            Text(format!("{whitespace}U4PRUYDQQVJXYZ{whitespace}")),
+        );
+        assert_eq!(format.encode(&fields).unwrap(), expected, "{whitespace:?}");
+    }
+    let mut fields = inputs();
+    fields.insert("cell".into(), Integer(0x8928308280fffff));
+    assert_eq!(format.encode(&fields).unwrap(), expected);
+    assert_eq!(format.decode(expected).unwrap(), inputs());
+}
+
+#[test]
+fn spatial_fields_reject_internal_whitespace_and_non_whitespace_padding() {
+    let format = layout();
+    for (name, value) in [
+        ("cell", "8828308\t281fffff"),
+        ("spot", "u4pr\u{a0}uydq"),
+        ("cell", "\u{200b}8828308281fffff"),
+        ("spot", "\u{200b}u4pruydq"),
+        ("cell", "8828308281fffff\0"),
+        ("spot", "u4pruydq\0"),
+    ] {
+        let mut fields = inputs();
+        fields.insert(name.into(), Text(value.into()));
+        let error = format.encode(&fields).unwrap_err().to_string();
+        assert!(error.starts_with(&format!("{name}:")), "{value:?}: {error}");
+    }
 }
 
 #[test]
@@ -54,6 +94,7 @@ fn h3_rejects_invalid_cells_and_cells_coarser_than_the_declaration() {
         (Text("not hex".into()), "valid H3 cell"),
         (Text("0".into()), "valid H3 cell"),
         (Text("8928308280ffff0".into()), "valid H3 cell"), // Invalid unused digit.
+        (Integer(0x8928308280ffff0), "valid H3 cell"),
         (Text("8828308281ffffe".into()), "valid H3 cell"), // Invalid unused digit.
         (Text("872830828ffffff".into()), "coarser than resolution 8"),
         (Integer(-1), "valid H3 cell"),

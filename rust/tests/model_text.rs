@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use iron_lion_uuid::{FieldValue::Integer, Format};
+use iron_lion_uuid::{FieldValue::Integer, Format, Uuid};
 use serde_json::Value;
 
 fn vector_format(vector: &str) -> Value {
@@ -30,6 +30,29 @@ fn numeric_model_ids_respect_the_declared_width() {
 
 fn text_layout() -> Value {
     vector_format(include_str!("../../test_vectors/text-one-char.json"))
+}
+
+#[test]
+fn text_folds_ascii_case_but_rejects_the_unicode_kelvin_sign() {
+    use iron_lion_uuid::FieldValue::Text;
+
+    let format = Format::from_json(&text_layout().to_string()).unwrap();
+    let mut fields = BTreeMap::from([
+        ("created_at".into(), Integer(1_767_225_600_001)),
+        ("code".into(), Text("K".into())),
+        ("flags".into(), Integer(1)),
+    ]);
+    let uuid = Uuid::parse_str("019b76da-a801-8540-8000-000000000001").unwrap();
+    assert_eq!(format.encode(&fields).unwrap(), uuid);
+    fields.insert("code".into(), Text("k".into()));
+    assert_eq!(format.decode(uuid).unwrap(), fields);
+
+    fields.insert("code".into(), Text("\u{212a}".into()));
+    let error = format.encode(&fields).unwrap_err().to_string();
+    assert!(
+        error.starts_with("code:") && error.contains("ASCII"),
+        "{error}"
+    );
 }
 
 #[test]

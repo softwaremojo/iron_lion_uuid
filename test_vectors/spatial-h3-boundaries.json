@@ -7,7 +7,7 @@
       {"name": "fine", "kind": "h3", "bits": 52, "offset": 70, "resolution": 15}
     ]
   },
-  "inputs": {"created_at": 4660, "cell": 617700169958293503, "fine": "8f1fb46622d8000"},
+  "inputs": {"created_at": 4660, "cell": 577199624117288959, "fine": "8f1fb46622d8000"},
   "uuid": "00000000-0000-8246-a141-fb46622d8000",
   "decoded": {"created_at": 4660, "cell": "8029fffffffffff", "fine": "8f1fb46622d8000"}
 }
