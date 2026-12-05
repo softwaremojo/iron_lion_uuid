@@ -328,6 +328,19 @@ RSpec.describe IronLion::Postgres, :postgres do
     end
   end
 
+  it "uses the built-in coordinate lookup when a spec omits coordinate_methods" do
+    format = IronLion.define { spot geohash: 8 }
+    spec = format.to_h
+    spec[:fields].find { |entry| entry[:kind] == :geohash }.delete(:coordinate_methods)
+    postgres = described_class.new(spec)
+    db.exec(postgres.install_sql)
+    sql("CREATE TABLE places (id uuid, lat numeric, lon numeric)")
+    db.exec(postgres.trigger_sql("places"))
+
+    uuid = value("INSERT INTO places (lat, lon) VALUES (57.64911, 10.40744) RETURNING id")
+    expect(decoded(uuid, with: format).spot.geohash).to eq("u4pruydq")
+  end
+
   describe "the insert trigger with custom geohash coordinates" do
     let(:location_format) { IronLion.define { spot geohash: 8 } }
 

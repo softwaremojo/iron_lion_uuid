@@ -95,12 +95,12 @@ RSpec.describe "Postgres SQL generation" do
     end
   end
 
-  it "rejects non-numeric models when a hash spec has no table_path" do
+  it "requires an integer model ID when a hash spec has no table_path" do
     json_hash = JSON.parse(JSON.generate(formats[:standard].to_h))
     postgres = IronLion::Postgres.new(json_hash)
-    ["Order", Class.new].each do |model|
+    ["Order", Class.new, 7.0].each do |model|
       expect { postgres.trigger_sql("orders", model:) }
-        .to raise_error(IronLion::ConfigurationError, /numeric model id/)
+        .to raise_error(IronLion::ConfigurationError, /integer model id/)
     end
   end
 

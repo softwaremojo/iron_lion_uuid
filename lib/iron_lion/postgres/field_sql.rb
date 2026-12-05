@@ -38,7 +38,8 @@ module IronLion
         coordinates = coordinate_expressions(field, pairs)
         return direct if coordinates.empty?
 
-        "coalesce(#{([direct] + coordinates).join(",\n      ")})"
+        fallbacks = [direct, *coordinates].join(",\n      ")
+        "coalesce(#{fallbacks})"
       end
 
       def coordinate_expressions(field, pairs)

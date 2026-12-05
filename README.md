@@ -269,7 +269,8 @@ consumed by `IronLion::Postgres` and the Rust crate:
   `coordinate_methods` (`geohash`). In Postgres a supplied `coordinate_methods`
   list replaces the default coordinate pairs. The trigger skips pairs with a
   missing or NULL column and uses the first complete pair. An empty list
-  disables coordinate fallback; omitting the key keeps the defaults.
+  disables coordinate fallback; omitting the key keeps the defaults. After
+  changing the list, rerun `install_sql` to update the shared trigger function.
 - Resolved fields include `record_methods` in lookup order, and `from: true`
   when a Ruby `from:` resolver is attached.
 

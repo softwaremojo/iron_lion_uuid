@@ -163,7 +163,7 @@ module IronLion
 
       path = field[:table_path] or
         raise ConfigurationError,
-              "trigger_sql needs a numeric model id when initialized from a spec without table_path"
+              "trigger_sql needs an integer model id for a spec without table_path"
 
       table = ModelTable.new(path, assign: ModelTable.default_assign)
       return table.id_for_class(model, capacity:) if model.is_a?(Module)
