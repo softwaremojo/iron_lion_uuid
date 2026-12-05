@@ -169,6 +169,33 @@ RSpec.describe "Postgres SQL generation" do
         .to raise_error(IronLion::ConfigurationError, /field 1 key/)
     end
 
+    it "rejects invalidly encoded keys with an encoding diagnostic" do
+      spec = formats[:minimal].to_h.merge("\xFF" => true)
+
+      expect { IronLion::Postgres.new(spec) }
+        .to raise_error(IronLion::ConfigurationError, /format spec key.*encoding/)
+    end
+
+    it "rejects duplicate layout keys even when one spelling has a valid value" do
+      spec = formats[:minimal].to_h
+      expect { IronLion::Postgres.new({ "version" => 7 }.merge(spec)) }
+        .to raise_error(IronLion::ConfigurationError, /duplicate.*version/)
+
+      first, *rest = spec[:fields]
+      field = { "bits" => "48" }.merge(first)
+      expect { IronLion::Postgres.new(spec.merge(fields: [field, *rest])) }
+        .to raise_error(IronLion::ConfigurationError, /field 1.*duplicate.*bits/)
+    end
+
+    it "accepts a mix of symbol and string keys when each layout key occurs once" do
+      spec = formats[:minimal].to_h
+      mixed = spec.except(:version).merge("version" => 8)
+      mixed[:fields] = spec[:fields].map { it.except(:bits).merge("bits" => it[:bits]) }
+
+      expect(IronLion::Postgres.new(mixed).install_sql)
+        .to eq(IronLion::Postgres.new(spec).install_sql)
+    end
+
     it "rejects missing, malformed, and duplicate field names" do
       spec = formats[:minimal].to_h
       field = spec[:fields][1]
@@ -230,6 +257,15 @@ RSpec.describe "Postgres SQL generation" do
       time[:kind] = :value
       time.delete(:epoch_ms)
       expect { IronLion::Postgres.new(spec) }
+        .to raise_error(IronLion::ConfigurationError, /leading time field/)
+    end
+
+    it "rejects a contiguous layout with its sole time field second" do
+      spec = formats[:minimal].to_h
+      time, tenant, random = spec[:fields]
+      fields = [tenant.merge(offset: 0), time.merge(offset: 20), random]
+
+      expect { IronLion::Postgres.new(spec.merge(fields: fields)) }
         .to raise_error(IronLion::ConfigurationError, /leading time field/)
     end
 

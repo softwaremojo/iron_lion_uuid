@@ -4,12 +4,20 @@ module IronLion
   class Postgres
     # Validates the v1 wire layout separately from SQL lookup metadata.
     module LayoutSpec
+      HEADER = {
+        spec_version: Format::SPEC_VERSION,
+        version: Layout::VERSION,
+        payload_bits: Layout::PAYLOAD_BITS
+      }.freeze
+      SPEC_KEYS = (HEADER.keys + [:fields]).freeze
+
       PRECISIONS = {
         text: [:chars, Kinds::Text::RANGE, Base36.method(:bits)].freeze,
         h3: [:resolution, H3::RESOLUTIONS, H3.method(:bits)].freeze,
         geohash: [:chars, Geohash::RESOLUTIONS, Geohash.method(:bits)].freeze
       }.freeze
-      LAYOUT_OPTIONS = %i[epoch_ms chars resolution].freeze
+      LAYOUT_OPTIONS = ([:epoch_ms] + PRECISIONS.values.map(&:first)).uniq.freeze
+      FIELD_KEYS = (%i[name kind bits offset] + LAYOUT_OPTIONS).freeze
 
       module_function
 
@@ -19,7 +27,7 @@ module IronLion
                 "expected an IronLion::Format or format spec Hash, not #{raw.class}"
         end
 
-        spec = symbolize_keys(raw, "format spec")
+        spec = symbolize_keys(raw, "format spec", SPEC_KEYS)
         validate_header!(spec)
         fields = normalize_fields(spec[:fields])
         validate_layout!(fields)
@@ -27,12 +35,7 @@ module IronLion
       end
 
       def validate_header!(spec)
-        expected = {
-          spec_version: Format::SPEC_VERSION,
-          version: Layout::VERSION,
-          payload_bits: Layout::PAYLOAD_BITS
-        }
-        expected.each do |key, value|
+        HEADER.each do |key, value|
           actual = spec[key]
           next if value.eql?(actual)
 
@@ -53,19 +56,36 @@ module IronLion
         label = "field #{position}"
         raise ConfigurationError, "#{label} in format spec must be a Hash" unless raw.is_a?(Hash)
 
-        field = symbolize_keys(raw, label)
+        field = symbolize_keys(raw, label, FIELD_KEYS)
         name = field_name(field[:name], label)
         kind = field_kind(field[:kind], name)
         field.merge(name: name, kind: kind)
       end
 
-      def symbolize_keys(hash, label)
-        hash.transform_keys do |key|
-          next key if key.is_a?(Symbol)
-          next key.to_sym if key.is_a?(String) && key.valid_encoding?
+      def symbolize_keys(hash, label, layout_keys)
+        normalized = {}
+        hash.each do |key, value|
+          symbol = symbolize_key(key, label)
+          if normalized.key?(symbol) && layout_keys.include?(symbol)
+            raise ConfigurationError, "#{label} has duplicate layout key #{symbol.inspect}"
+          end
 
-          raise ConfigurationError, "#{label} key must be a String or Symbol, got #{key.inspect}"
+          normalized[symbol] = value
         end
+        normalized
+      end
+
+      def symbolize_key(key, label)
+        return key if key.is_a?(Symbol)
+        return symbolize_string(key, label) if key.is_a?(String)
+
+        raise ConfigurationError, "#{label} key must be a String or Symbol, got #{key.inspect}"
+      end
+
+      def symbolize_string(key, label)
+        return key.to_sym if key.valid_encoding?
+
+        raise ConfigurationError, "#{label} key #{key.inspect} has invalid encoding"
       end
 
       def field_name(value, label)

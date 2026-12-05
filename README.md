@@ -264,10 +264,11 @@ consumed by `IronLion::Postgres` and the Rust crate:
   in lookup order for resolved fields, and `from: true` for Ruby resolvers.
 
 `IronLion::Postgres.new` accepts either a `Format` or this hash (with symbol or
-string keys). It validates the v1 layout at construction and raises
-`IronLion::ConfigurationError` for malformed layouts. Field widths must fill
-122 bits at contiguous offsets, with exactly one leading time field, at most
-one counter, and widths matching the declared text or spatial precision.
+string keys, but not both spellings of the same layout key). It validates
+the v1 layout at construction and raises `IronLion::ConfigurationError` for
+malformed layouts. Field widths must fill 122 bits at contiguous offsets,
+with exactly one leading time field, at most one counter, and widths matching
+the declared text or spatial precision.
 Lookup metadata is not required for layout validation. Keep `record_methods`
 on resolved fields when generating row lookup SQL with `install_sql`.
 
