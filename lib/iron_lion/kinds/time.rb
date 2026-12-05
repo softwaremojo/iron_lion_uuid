@@ -42,14 +42,6 @@ module IronLion
         ::Time.at(millisecond / 1000, millisecond % 1000, :millisecond, in: "UTC")
       end
 
-      def sql_type = "timestamptz"
-      def sql_row(_field) = nil
-
-      def sql_encode(field, **)
-        now = "floor(extract(epoch FROM coalesce(#{identifier(field.name)}, clock_timestamp())) * 1000)"
-        "iron_lion_int_bits(#{now} - #{@epoch_ms}, #{field.bits}, #{literal(field.name)})"
-      end
-
       private
 
       def utc_instant(milliseconds) = ::Time.at(Rational(milliseconds, 1000)).utc.strftime("%Y-%m-%d %H:%M:%S.%L UTC")

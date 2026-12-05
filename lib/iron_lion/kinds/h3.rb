@@ -14,12 +14,6 @@ module IronLion
       def decode(raw) = IronLion::H3.decode(raw, resolution)
       def encode(field, value) = encode_spatial(field, value) { IronLion::H3.encode(value, resolution) }
 
-      def sql_encode(field, **)
-        "iron_lion_h3_bits(coalesce(#{sql_input(field.name)}), #{resolution}, #{literal(field.name)})"
-      end
-
-      def sql_row(field) = "iron_lion_row_h3(_row, #{sql_columns(field.name)})"
-
       private
 
       def resolution = @precision

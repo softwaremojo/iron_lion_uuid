@@ -21,14 +21,6 @@ module IronLion
         raise InvalidValueError,
               "#{field.name} must be an integer (or something with an integer #id), not #{value.inspect}"
       end
-
-      def sql_type = "numeric"
-
-      def sql_encode(field, **)
-        "iron_lion_int_bits(coalesce(#{sql_input(field.name)}::numeric), #{field.bits}, #{literal(field.name)})"
-      end
-
-      def sql_row(field) = "#{super}::numeric"
     end
   end
 end
