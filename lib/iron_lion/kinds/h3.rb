@@ -12,7 +12,10 @@ module IronLion
       def bits = IronLion::H3.bits(resolution)
       def spec_options = { resolution: resolution }
       def decode(raw) = IronLion::H3.decode(raw, resolution)
-      def encode(field, value) = encode_spatial(field, value) { IronLion::H3.encode(value, resolution) }
+
+      def encode(field, value)
+        encode_spatial(field, value) { IronLion::H3.encode(value, resolution) }
+      end
 
       private
 

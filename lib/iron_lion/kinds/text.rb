@@ -14,7 +14,8 @@ module IronLion
       def decode(raw) = Base36.decode(raw)
 
       def encode(field, value)
-        return encode(field, value.id) if !value.is_a?(String) && !value.is_a?(Symbol) && value.respond_to?(:id)
+        text_input = value.is_a?(String) || value.is_a?(Symbol)
+        return encode(field, value.id) if !text_input && value.respond_to?(:id)
 
         Base36.encode(value, chars)
       rescue ArgumentError => e

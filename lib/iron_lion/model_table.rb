@@ -99,7 +99,11 @@ module IronLion
       File.open(path, File::RDWR | File::CREAT, 0o644) do |file|
         file.flock(File::LOCK_EX)
         current = read(file.read)
-        current = current.merge(name => next_id(current, capacity)) unless current.key?(name)
+        unless current.key?(name)
+          id = next_id(current, capacity)
+          current = current.merge(name => id)
+        end
+
         file.rewind
         file.write(dump(current))
         file.flush
@@ -114,7 +118,8 @@ module IronLion
       id = (current.values.max || 0) + 1
       return id if capacity.nil? || id <= capacity
 
-      raise OverflowError, "the model table is full: #{capacity} models fit in the model field; widen it"
+      raise OverflowError,
+            "the model table is full: #{capacity} models fit in the model field; widen it"
     end
 
     def read(text)
@@ -125,11 +130,15 @@ module IronLion
 
     def validate!(models)
       unless models.is_a?(Hash) && models.all? { |name, id| entry?(name, id) }
-        raise ConfigurationError, "#{path} must map model names to positive integers under `models:`"
+        raise ConfigurationError,
+              "#{path} must map model names to positive integers under `models:`"
       end
 
       reused = models.values.tally.select { |_, count| count > 1 }.keys
-      raise ConfigurationError, "#{path} gives id #{reused.join(', ')} to more than one model" unless reused.empty?
+      return if reused.empty?
+
+      raise ConfigurationError,
+            "#{path} gives id #{reused.join(', ')} to more than one model"
     end
 
     def entry?(name, id) = name.is_a?(String) && id.is_a?(Integer) && id.positive?

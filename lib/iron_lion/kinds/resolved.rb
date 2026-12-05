@@ -15,10 +15,13 @@ module IronLion
         @resolver = options[:from]
         return if resolver.respond_to?(:call)
 
-        raise ConfigurationError, "#{name} from: must be callable, e.g. -> { Current.#{name}_id }"
+        raise ConfigurationError,
+              "#{name} from: must be callable, e.g. -> { Current.#{name}_id }"
       end
 
-      def raw_value(field, generation) = Resolver.resolve(field, generation.record, generation.values)
+      def raw_value(field, generation)
+        Resolver.resolve(field, generation.record, generation.values)
+      end
 
       def spec_attributes(name)
         attrs = { **spec_options, record_methods: record_methods(name) }
@@ -28,7 +31,11 @@ module IronLion
 
       def record_methods(name) = ["iron_lion_#{name}", "#{name}_id", name.to_s]
       def record_fallback(_record) = nil
-      def record_hint(name, record) = "#{record.class}##{record_methods(name).join(', #')}"
+
+      def record_hint(name, record)
+        "#{record.class}##{record_methods(name).join(', #')}"
+      end
+
       def env_value(_field, _key, raw) = raw
     end
   end

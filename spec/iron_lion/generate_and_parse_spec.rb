@@ -36,7 +36,9 @@ RSpec.describe "Generating and parsing" do
 
   it "backdates with an explicit created_at" do
     past = Time.utc(2020, 2, 29, 12, 0, 0.25r)
-    expect(IronLion.generate(tenant: 1, model: "X", node: 1, created_at: past).created_at).to eq(past)
+    id = IronLion.generate(tenant: 1, model: "X", node: 1, created_at: past)
+
+    expect(id.created_at).to eq(past)
   end
 
   it "parses ids, integers and pasted strings alike" do
@@ -81,21 +83,32 @@ RSpec.describe "Generating and parsing" do
   describe "mistakes" do
     it "rejects unknown fields, suggesting the field meant" do
       expect { IronLion.generate(tenat: 1) }
-        .to raise_error(IronLion::UnknownFieldError, /unknown field :tenat; .*\. Did you mean tenant\?\z/)
+        .to raise_error(
+          IronLion::UnknownFieldError,
+          /unknown field :tenat; .*\. Did you mean tenant\?\z/
+        )
     end
 
     it "suggests nothing when no field is close" do
       expect { IronLion.generate(colour: 1) }
-        .to raise_error(IronLion::UnknownFieldError, /unknown field :colour; this format has [a-z_, ]+\z/)
+        .to raise_error(
+          IronLion::UnknownFieldError,
+          /unknown field :colour; this format has [a-z_, ]+\z/
+        )
     end
 
     it "suggests the field meant when reading an unknown one" do
       expect { id[:tenat] }
-        .to raise_error(IronLion::UnknownFieldError, /no tenat field \(it has .*\)\. Did you mean tenant\?\z/)
+        .to raise_error(
+          IronLion::UnknownFieldError,
+          /no tenat field \(it has .*\)\. Did you mean tenant\?\z/
+        )
     end
 
     it "suggests nothing when reading a field nothing is close to" do
-      expect { id[:colour] }.to raise_error(IronLion::UnknownFieldError, /no colour field \(it has [a-z_, ]+\)\z/)
+      expect { id[:colour] }.to raise_error(
+        IronLion::UnknownFieldError, /no colour field \(it has [a-z_, ]+\)\z/
+      )
     end
 
     it "rejects values for generated fields" do
@@ -142,6 +155,8 @@ RSpec.describe "Generating and parsing" do
 
   it "explains when it has not been configured" do
     IronLion.reset!
-    expect { IronLion.generate }.to raise_error(IronLion::NotConfiguredError, /IronLion.configure/)
+
+    expect { IronLion.generate }
+      .to raise_error(IronLion::NotConfiguredError, /IronLion.configure/)
   end
 end

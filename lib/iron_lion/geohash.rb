@@ -3,7 +3,9 @@
 module IronLion
   # A decoded position: the centre of a geohash cell, with how far the true
   # point may lie from it.
-  Location = Data.define(:geohash, :latitude, :longitude, :latitude_error, :longitude_error) do
+  Location = Data.define(
+    :geohash, :latitude, :longitude, :latitude_error, :longitude_error
+  ) do
     alias_method :lat, :latitude
     alias_method :lng, :longitude
     alias_method :lon, :longitude
@@ -12,7 +14,9 @@ module IronLion
 
     def to_s = geohash
 
-    def inspect = "#<IronLion::Location #{geohash} #{latitude.round(6)},#{longitude.round(6)}>"
+    def inspect
+      "#<IronLion::Location #{geohash} #{latitude.round(6)},#{longitude.round(6)}>"
+    end
   end
 
   # Packs a latitude/longitude into a geohash: longitude and latitude bits
@@ -38,7 +42,10 @@ module IronLion
       return from_string(input, chars) if input.is_a?(String) || input.is_a?(Symbol)
 
       position = coordinates(input)
-      raise ArgumentError, "is not a position (pass a geohash, [lat, lon], {lat:, lon:} or a point)" unless position
+      unless position
+        raise ArgumentError,
+              "is not a position (pass a geohash, [lat, lon], {lat:, lon:} or a point)"
+      end
 
       latitude, longitude = position
       from_coordinates(latitude, longitude, bits(chars))
@@ -53,7 +60,10 @@ module IronLion
       latitude, latitude_error = centre(latitude_q, latitude_bits, -90, 90)
       longitude, longitude_error = centre(longitude_q, longitude_bits, -180, 180)
 
-      Location.new(geohash: to_string(raw, chars), latitude:, longitude:, latitude_error:, longitude_error:)
+      Location.new(
+        geohash: to_string(raw, chars),
+        latitude:, longitude:, latitude_error:, longitude_error:
+      )
     end
 
     # [latitude, longitude] from the shapes people use for positions, or nil.
@@ -67,7 +77,10 @@ module IronLion
     end
 
     def object_coordinates(object)
-      methods = COORDINATE_METHODS.find { |pair| pair.all? { object.respond_to?(it) } } or return
+      methods = COORDINATE_METHODS.find do |pair|
+        pair.all? { object.respond_to?(it) }
+      end or return
+
       position = methods.map { object.public_send(it) }
       position if position.all?(Numeric)
     end
@@ -82,14 +95,24 @@ module IronLion
     def from_string(input, chars)
       text = input.to_s.strip.downcase
       raise ArgumentError, "is not a geohash" unless text.match?(VALID)
-      raise ArgumentError, "is a #{text.length}-character geohash; #{chars} are needed" if text.length < chars
+      if text.length < chars
+        raise ArgumentError,
+              "is a #{text.length}-character geohash; #{chars} are needed"
+      end
 
       text[0, chars].each_char.reduce(0) { |raw, char| (raw << 5) | ALPHABET.index(char) }
     end
 
     def from_coordinates(latitude, longitude, total)
-      raise ArgumentError, "has latitude #{latitude}, outside -90..90" unless latitude.between?(-90, 90)
-      raise ArgumentError, "has longitude #{longitude}, outside -180..180" unless longitude.between?(-180, 180)
+      unless latitude.between?(-90, 90)
+        raise ArgumentError,
+              "has latitude #{latitude}, outside -90..90"
+      end
+
+      unless longitude.between?(-180, 180)
+        raise ArgumentError,
+              "has longitude #{longitude}, outside -180..180"
+      end
 
       latitude_bits = total / 2
       longitude_bits = total - latitude_bits

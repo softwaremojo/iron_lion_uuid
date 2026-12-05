@@ -50,7 +50,9 @@ RSpec.describe IronLion::RecordIds, :active_record do
     end
 
     it "still lets the trigger fill ids for raw SQL inserts" do
-      id = connection.select_value("INSERT INTO orders (tenant_id) VALUES (5) RETURNING id")
+      id = connection.select_value(
+        "INSERT INTO orders (tenant_id) VALUES (5) RETURNING id"
+      )
       expect(IronLion.parse(id).to_h).to include(tenant: 5, model: Shop::Order)
     end
 
@@ -61,7 +63,9 @@ RSpec.describe IronLion::RecordIds, :active_record do
     end
 
     it "says so in the install report" do
-      expect(report.to_s).to include("orders: IronLion ids (Shop::Order), minted in Ruby because tenant uses from:")
+      expect(report.to_s).to include(
+        "orders: IronLion ids (Shop::Order), minted in Ruby because tenant uses from:"
+      )
     end
   end
 

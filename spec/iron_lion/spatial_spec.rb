@@ -23,7 +23,9 @@ RSpec.describe "Spatial fields" do
     end
 
     it "accepts integers and hex in any case or with 0x" do
-      [cell.to_i(16), cell.upcase, "0x#{cell}", " #{cell} "].each { expect(cell_for(cell: it)).to eq(cell) }
+      [cell.to_i(16), cell.upcase, "0x#{cell}", " #{cell} "].each do |value|
+        expect(cell_for(cell: value)).to eq(cell)
+      end
     end
 
     it "trims finer cells to their parent, like cellToParent" do
@@ -37,7 +39,8 @@ RSpec.describe "Spatial fields" do
 
     describe "mistakes" do
       def rejects(value, message)
-        expect { cell_for(cell: value) }.to raise_error(IronLion::InvalidValueError, message)
+        expect { cell_for(cell: value) }
+          .to raise_error(IronLion::InvalidValueError, message)
       end
 
       it { rejects(parent, /resolution 8 cell, coarser than resolution 9/) }
@@ -89,8 +92,16 @@ RSpec.describe "Spatial fields" do
 
     it "accepts the shapes positions come in" do
       point = Struct.new(:lat, :lng).new(*jutland)
-      inputs = [jutland, { lat: jutland[0], lon: jutland[1] }, { "latitude" => jutland[0], "longitude" => jutland[1] },
-                point, "U4PRUYDQQVJXYZ", :u4pruydqqvj, spot_for(spot: jutland)]
+      inputs = [
+        jutland,
+        { lat: jutland[0], lon: jutland[1] },
+        { "latitude" => jutland[0], "longitude" => jutland[1] },
+        point,
+        "U4PRUYDQQVJXYZ",
+        :u4pruydqqvj,
+        spot_for(spot: jutland)
+      ]
+
       inputs.each { expect(spot_for(spot: it).geohash).to eq("u4pruydqqvj") }
     end
 
@@ -115,7 +126,8 @@ RSpec.describe "Spatial fields" do
 
     describe "mistakes" do
       def rejects(value, message)
-        expect { spot_for(spot: value) }.to raise_error(IronLion::InvalidValueError, message)
+        expect { spot_for(spot: value) }
+          .to raise_error(IronLion::InvalidValueError, message)
       end
 
       it { rejects([91, 0], /latitude 91, outside -90..90/) }
@@ -126,7 +138,10 @@ RSpec.describe "Spatial fields" do
 
       it "names the coordinate methods it looked for" do
         expect { spot_for(Struct.new(:name).new("x")) }
-          .to raise_error(IronLion::MissingValueError, %r{#iron_lion_spot, #spot, or its own #latitude/#longitude})
+          .to raise_error(
+            IronLion::MissingValueError,
+            %r{#iron_lion_spot, #spot, or its own #latitude/#longitude}
+          )
       end
     end
   end
