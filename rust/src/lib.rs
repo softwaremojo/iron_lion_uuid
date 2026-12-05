@@ -2,12 +2,14 @@
 
 mod codec;
 mod format;
+mod generator;
 
 pub use codec::FieldValue;
 pub use format::Format;
+pub use generator::Generator;
 pub use uuid::Uuid;
 
-/// An invalid format, field value, or UUID.
+/// A format, codec, or minting error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Error(String);
 
