@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module IronLion
-  # SQL quoting shared by the Postgres generator and kind expressions.
+  # SQL quoting for IronLion::Postgres and IronLion::Postgres::FieldSql.
   module SqlLiterals
     private
 

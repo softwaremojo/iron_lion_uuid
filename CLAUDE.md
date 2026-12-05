@@ -40,12 +40,15 @@ Most files in `lib/iron_lion/` are named for what they do. The ones that aren't:
 - `model_table.rb`: append-only model-number table (YAML)
 - `base36.rb`, `h3.rb`, `geohash.rb`: packing for `chars:`, `h3:` and `geohash:` fields
 - `kinds/`: each field kind owns its declaration, configuration, resolution,
-  Ruby encoding/decoding, and Postgres expressions. Add a kind in one new file
-  here (snake_case matching the class name), then add one `register :ClassName`
-  line in `kinds.rb`. Use `Resolved` for bit-sized inputs or `Sized` for
+  and Ruby encoding and decoding. Add a kind in a new file here (snake_case
+  matching the class name), then add one `register :ClassName` line in
+  `kinds.rb`. Use `Resolved` for bit-sized inputs or `Sized` for
   precision-sized inputs, set `KEYWORD` and `SPEC_KIND`, and implement the
-  kind-specific encoding, decoding, and SQL methods. `Value` and `Text` are
-  examples of the two paths.
+  Ruby encoding and decoding. `Value` and `Text` are examples of the two paths.
+- `postgres/field_sql.rb`: `IronLion::Postgres::FieldSql` generates SQL
+  fragments from normalized field hashes in the `Format#to_h` spec. When
+  adding a kind, update `FieldSql` to recognize its `SPEC_KIND` and generate
+  its encoding SQL, plus its SQL type and row expression where applicable.
 
 Before changing Postgres generation or its specs, read `docs/postgres.md`. Before
 changing the Railtie, installer, `RecordIds` or generator, read `docs/rails.md`.
