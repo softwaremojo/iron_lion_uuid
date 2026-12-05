@@ -102,6 +102,27 @@ RSpec.describe "Postgres SQL generation" do
       .to raise_error(IronLion::ConfigurationError, /numeric model id/)
   end
 
+  it "validates the layout without needing lookup metadata" do
+    spec = formats[:spatial].to_h
+    without_metadata = spec[:fields].map do |field|
+      field.except(:record_methods, :coordinate_methods)
+    end
+    expect { IronLion::Postgres.new(spec.merge(fields: without_metadata)) }
+      .not_to raise_error
+
+    fields = spec[:fields].map { it.except(:coordinate_methods) }
+    expect(IronLion::Postgres.new(spec.merge(fields: fields)).install_sql)
+      .to eq(IronLion::Postgres.new(spec).install_sql)
+  end
+
+  CompatibilityVectors.each do |name, vector|
+    it "loads the shared #{name} layout" do
+      spec = JSON.parse(JSON.generate(vector.fetch(:format)))
+
+      expect { IronLion::Postgres.new(spec) }.not_to raise_error
+    end
+  end
+
   describe "invalid specs" do
     { spec_version: [2, 1.0], version: [7, "8"], payload_bits: [121, 122.0] }
       .each do |key, invalid_values|
@@ -217,6 +238,51 @@ RSpec.describe "Postgres SQL generation" do
       spec[:fields].last[:kind] = :counter
       expect { IronLion::Postgres.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /counter/)
+    end
+
+    it "requires an integer epoch_ms for the time field" do
+      spec = formats[:minimal].to_h
+      field = spec[:fields].first
+      field.delete(:epoch_ms)
+      expect { IronLion::Postgres.new(spec) }
+        .to raise_error(IronLion::ConfigurationError, /created_at.*epoch_ms/)
+
+      [nil, "0", 0.0].each do |epoch|
+        field[:epoch_ms] = epoch
+        expect { IronLion::Postgres.new(spec) }
+          .to raise_error(IronLion::ConfigurationError, /created_at.*epoch_ms/)
+      end
+    end
+
+    {
+      subdomain: [:standard, :chars, [nil, "5", 5.0, 0, 24, 4]],
+      cell: [:spatial, :resolution, [nil, "9", 9.0, -1, 16, 8]],
+      spot: [:spatial, :chars, [nil, "8", 8.0, 0, 25, 7]]
+    }.each do |name, (format, key, invalid_values)|
+      it "rejects a missing, invalid, or width-incompatible #{key} for #{name}" do
+        spec = formats[format].to_h
+        field = spec[:fields].find { it[:name] == name }
+        field.delete(key)
+        expect { IronLion::Postgres.new(spec) }
+          .to raise_error(IronLion::ConfigurationError, /#{name}.*#{key}/)
+
+        invalid_values.each do |value|
+          field[key] = value
+          expect { IronLion::Postgres.new(spec) }
+            .to raise_error(IronLion::ConfigurationError, /#{name}.*#{key}/)
+        end
+      end
+    end
+
+    it "rejects layout settings on unrelated kinds, including explicit nil" do
+      spec = formats[:minimal].to_h
+      field = spec[:fields].find { it[:name] == :tenant }
+      %i[epoch_ms chars resolution].each do |key|
+        field[key] = nil
+        expect { IronLion::Postgres.new(spec) }
+          .to raise_error(IronLion::ConfigurationError, /tenant.*#{key}/)
+        field.delete(key)
+      end
     end
   end
 end

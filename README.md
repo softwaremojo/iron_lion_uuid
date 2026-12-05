@@ -257,14 +257,19 @@ consumed by `IronLion::Postgres` and the Rust crate:
   and `fields` in bit order.
 - Per-field keys: `name`, `kind` (`time`, `value`, `model`, `text`, `h3`,
   `geohash`, `counter`, `random`), `bits`, `offset`.
-- Kind-specific keys: `epoch_ms` (`time`), `chars` (`text`, `geohash`),
-  `resolution` (`h3`), `coordinate_methods` (`geohash`), and `table_path`
-  (`model`, when file-backed; table contents are omitted).
-- Resolved fields include `record_methods` in lookup order, and `from: true`
-  when a Ruby `from:` resolver is attached.
+- Required layout settings: `epoch_ms` (`time`), `chars` (`text`, `geohash`),
+  and `resolution` (`h3`).
+- The export also carries lookup metadata: `coordinate_methods` (`geohash`),
+  `table_path` (file-backed `model`, without table contents), `record_methods`
+  in lookup order for resolved fields, and `from: true` for Ruby resolvers.
 
 `IronLion::Postgres.new` accepts either a `Format` or this hash (with symbol or
-string keys).
+string keys). It validates the v1 layout at construction and raises
+`IronLion::ConfigurationError` for malformed layouts. Field widths must fill
+122 bits at contiguous offsets, with exactly one leading time field, at most
+one counter, and widths matching the declared text or spatial precision.
+Lookup metadata is not required for layout validation. Keep `record_methods`
+on resolved fields when generating row lookup SQL with `install_sql`.
 
 ## Ordering, uniqueness, and limits
 

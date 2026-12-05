@@ -4,6 +4,13 @@ module IronLion
   class Postgres
     # Validates the v1 wire layout separately from SQL lookup metadata.
     module LayoutSpec
+      PRECISIONS = {
+        text: [:chars, Kinds::Text::RANGE, Base36.method(:bits)].freeze,
+        h3: [:resolution, H3::RESOLUTIONS, H3.method(:bits)].freeze,
+        geohash: [:chars, Geohash::RESOLUTIONS, Geohash.method(:bits)].freeze
+      }.freeze
+      LAYOUT_OPTIONS = %i[epoch_ms chars resolution].freeze
+
       module_function
 
       def load(raw)
@@ -80,6 +87,7 @@ module IronLion
         offset = 0
         fields.each do |field|
           validate_position!(field, offset)
+          validate_options!(field)
           offset += field[:bits]
         end
         return if offset == Layout::PAYLOAD_BITS
@@ -112,6 +120,42 @@ module IronLion
 
         raise ConfigurationError,
               "field #{name}: offset must be #{offset}, got #{actual.inspect}"
+      end
+
+      def validate_options!(field)
+        precision = PRECISIONS[field[:kind]]
+        key = field[:kind] == :time ? :epoch_ms : precision&.first
+        unexpected = (field.keys & LAYOUT_OPTIONS) - [key]
+        unless unexpected.empty?
+          raise ConfigurationError,
+                "field #{field[:name]} (#{field[:kind]}) does not accept #{unexpected.join(', ')}"
+        end
+
+        validate_epoch!(field) if key == :epoch_ms
+        validate_precision!(field, *precision) if precision
+      end
+
+      def validate_epoch!(field)
+        epoch = field[:epoch_ms]
+        return if epoch.is_a?(Integer)
+
+        raise ConfigurationError,
+              "field #{field[:name]}: epoch_ms must be an Integer, got #{epoch.inspect}"
+      end
+
+      def validate_precision!(field, key, range, width_for)
+        name, bits = field.values_at(:name, :bits)
+        value = field[key]
+        unless value.is_a?(Integer) && range.cover?(value)
+          raise ConfigurationError,
+                "field #{name}: #{key} must be an Integer in #{range}, got #{value.inspect}"
+        end
+
+        expected = width_for.call(value)
+        return if bits == expected
+
+        raise ConfigurationError,
+              "field #{name}: #{key} #{value} requires #{expected} bits, got #{bits}"
       end
     end
     private_constant :LayoutSpec
