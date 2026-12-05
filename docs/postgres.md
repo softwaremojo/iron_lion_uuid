@@ -19,7 +19,14 @@ users see; this file covers how it is built and what is settled.
 - The trigger reads the inserted row as jsonb, using the same column conventions as the
   Ruby `Resolver`. An integer `iron_lion_model` column overrides the trigger's model number.
 - `iron_lion.<field>` settings take the place of `ENV["IRON_LION_<FIELD>"]`.
-- STI subclasses are numbered by their `base_class` in both back ends.
+- STI subclasses are numbered by their `base_class` in both back ends,
+  including when generating a trigger from a hash with `table_path`.
+  `trigger_sql` validates the resolved numeric ID against the model field
+  before emitting SQL. An integer on the inserted row is still checked by
+  the database and can override the trigger ID.
+- A direct geohash value wins over coordinate lookup. Otherwise the trigger
+  uses the first complete pair in `coordinate_methods`, defaulting to
+  `latitude`/`longitude`, `lat`/`lng`, then `lat`/`lon` if the key is absent.
 
 ## Counter (settled)
 

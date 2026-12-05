@@ -97,9 +97,11 @@ RSpec.describe "Postgres SQL generation" do
 
   it "rejects non-numeric models when a hash spec has no table_path" do
     json_hash = JSON.parse(JSON.generate(formats[:standard].to_h))
-
-    expect { IronLion::Postgres.new(json_hash).trigger_sql("orders", model: "Order") }
-      .to raise_error(IronLion::ConfigurationError, /numeric model id/)
+    postgres = IronLion::Postgres.new(json_hash)
+    ["Order", Class.new].each do |model|
+      expect { postgres.trigger_sql("orders", model:) }
+        .to raise_error(IronLion::ConfigurationError, /numeric model id/)
+    end
   end
 
   def with_file_backed_model_inputs
@@ -200,6 +202,29 @@ RSpec.describe "Postgres SQL generation" do
       expect { postgres.trigger_sql("orders", model: 7) }
         .to raise_error(IronLion::ConfigurationError, /no model field/)
     end
+  end
+
+  it "generates custom coordinate lookup and uses the built-ins when omitted" do
+    spec = IronLion.define { spot geohash: 8 }.to_h
+    field = spec[:fields].find { |entry| entry[:kind] == :geohash }
+    default_sql = IronLion::Postgres.new(spec).install_sql
+
+    field.delete(:coordinate_methods)
+    expect(IronLion::Postgres.new(spec).install_sql).to eq(default_sql)
+
+    field[:coordinate_methods] = [%w[north east], %w[backup_north backup_east]]
+    custom_sql = IronLion::Postgres.new(JSON.parse(JSON.generate(spec))).install_sql
+    expect(custom_sql).to match(/'north'.*'east'.*'backup_north'.*'backup_east'/m)
+    expect(custom_sql).not_to include("_row ->> 'latitude'")
+  end
+
+  it "rejects malformed coordinate pairs when generating install SQL" do
+    spec = IronLion.define { spot geohash: 8 }.to_h
+    field = spec[:fields].find { |entry| entry[:kind] == :geohash }
+    field[:coordinate_methods] = [["north"]]
+
+    expect { IronLion::Postgres.new(spec).install_sql }
+      .to raise_error(IronLion::ConfigurationError, /spot coordinate_methods/)
   end
 
   describe "invalid specs" do

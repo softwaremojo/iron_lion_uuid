@@ -197,12 +197,18 @@ When an `INSERT` leaves the id column `NULL`, the `BEFORE INSERT` trigger calls
 Field values in the trigger resolve from:
 
 1. Row columns matching `record_methods` (e.g. `iron_lion_tenant`, `tenant_id`,
-   `tenant`). `geohash:` also reads `latitude`/`longitude`, `lat`/`lng`, or
-   `lat`/`lon`; `h3:` accepts hex text or `bigint`.
+   `tenant`). If there is no direct geohash value, the trigger tries the
+   coordinate pairs in order: by default `latitude`/`longitude`, `lat`/`lng`,
+   then `lat`/`lon`. `h3:` accepts hex text or `bigint`.
 2. Model number: an integer `iron_lion_model` column on the row, else the
    number baked into the table's trigger by `trigger_sql`.
 3. Postgres settings (`iron_lion.<field>`), via `ALTER DATABASE` or
    `SET LOCAL`.
+
+If `model:` is supplied, `trigger_sql` requires a model field and checks that
+the resolved ID is an integer that fits before it returns SQL. Leave `model:`
+unset when there is no model field. A hash spec without `table_path` accepts
+only integer IDs for `model:`.
 
 Manual generation in SQL:
 
@@ -258,8 +264,12 @@ consumed by `IronLion::Postgres` and the Rust crate:
 - Per-field keys: `name`, `kind` (`time`, `value`, `model`, `text`, `h3`,
   `geohash`, `counter`, `random`), `bits`, `offset`.
 - Kind-specific keys: `epoch_ms` (`time`), `chars` (`text`, `geohash`),
-  `resolution` (`h3`), `coordinate_methods` (`geohash`), and `table_path`
-  (`model`, when file-backed; table contents are omitted).
+  and `resolution` (`h3`). Optional lookup metadata includes `table_path`
+  (`model`, when file-backed; table contents are omitted) and
+  `coordinate_methods` (`geohash`). In Postgres a supplied `coordinate_methods`
+  list replaces the default coordinate pairs. The trigger skips pairs with a
+  missing or NULL column and uses the first complete pair. An empty list
+  disables coordinate fallback; omitting the key keeps the defaults.
 - Resolved fields include `record_methods` in lookup order, and `from: true`
   when a Ruby `from:` resolver is attached.
 

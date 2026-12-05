@@ -31,7 +31,7 @@ module IronLion
       iron_lion_int_bits
       iron_lion_text_bits iron_lion_h3_bits iron_lion_geohash iron_lion_geohash_bits
       iron_lion_random_bits iron_lion_to_uuid iron_lion_row iron_lion_row_h3
-      iron_lion_row_geohash iron_lion_row_model
+      iron_lion_row_model
     ].freeze
 
     attr_reader :format, :spec
@@ -59,7 +59,9 @@ module IronLion
     end
 
     def uninstall_sql
-      drops = FUNCTIONS.map { "DROP FUNCTION IF EXISTS #{it} CASCADE;" }
+      # Older installs still have the two-argument coordinate lookup helper.
+      names = FUNCTIONS + ["iron_lion_row_geohash(jsonb, integer)"]
+      drops = names.map { "DROP FUNCTION IF EXISTS #{it} CASCADE;" }
       "#{drops.join("\n")}\nDROP SEQUENCE IF EXISTS iron_lion_seq;\n"
     end
 
