@@ -118,13 +118,20 @@ fn report(
     Ok(())
 }
 
+fn parse_count(name: &str, input: &str) -> Result<usize, Box<dyn Error>> {
+    input
+        .parse::<NonZeroUsize>()
+        .map(NonZeroUsize::get)
+        .map_err(|_| format!("{name}: expected a positive integer, got {input:?}").into())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     let [workers, entities] = args.as_slice() else {
         return Err("usage: ironlion-bevy-spawn <workers> <entities> (positive integers)".into());
     };
-    let workers = workers.parse::<NonZeroUsize>()?.get();
-    let entities = entities.parse::<NonZeroUsize>()?.get();
+    let workers = parse_count("workers", workers)?;
+    let entities = parse_count("entities", entities)?;
     let pool = ComputeTaskPool::get_or_init(|| TaskPoolBuilder::new().num_threads(workers).build());
     let format = Format::from_json(LAYOUT)?;
     let mut world = World::new();

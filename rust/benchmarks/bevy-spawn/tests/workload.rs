@@ -1,5 +1,26 @@
 use std::process::Command;
 
+#[test]
+fn invalid_counts_name_the_argument_and_expected_input() {
+    for (args, name) in [
+        (["0", "10"], "workers"),
+        (["many", "10"], "workers"),
+        (["1", "0"], "entities"),
+        (["1", "-5"], "entities"),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_ironlion-bevy-spawn"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "{args:?}");
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            stderr.contains(&format!("{name}: expected a positive integer")),
+            "{stderr}"
+        );
+    }
+}
+
 fn burst(workers: usize) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_ironlion-bevy-spawn"))
         .args([workers.to_string(), "8192".into()])
