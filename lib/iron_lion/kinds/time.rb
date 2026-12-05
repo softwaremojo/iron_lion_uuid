@@ -26,8 +26,25 @@ module IronLion
               "#{name} must be a Time or Unix milliseconds, not #{time.inspect}"
       end
 
-      def raw_value(field, generation)
-        millisecond = generation.millisecond
+      def raw_value(field, generation) = encode_millisecond(field, generation.millisecond)
+
+      def encode_explicit(field, value)
+        unless value.is_a?(Integer) || value.is_a?(::Time)
+          raise InvalidValueError,
+                "#{field.name} must be a Time or Unix milliseconds, not #{value.inspect}"
+        end
+
+        encode_millisecond(field, to_millisecond(field.name, value))
+      end
+
+      def decode(raw)
+        millisecond = @epoch_ms + raw
+        ::Time.at(millisecond / 1000, millisecond % 1000, :millisecond, in: "UTC")
+      end
+
+      private
+
+      def encode_millisecond(field, millisecond)
         raw = millisecond - @epoch_ms
         return raw if raw.between?(0, field.max)
 
@@ -37,13 +54,6 @@ module IronLion
               "#{utc_instant(millisecond)} is outside the #{field.bits}-bit range of #{field.name} " \
               "(#{edge} instant #{utc_instant(bound_ms)})"
       end
-
-      def decode(raw)
-        millisecond = @epoch_ms + raw
-        ::Time.at(millisecond / 1000, millisecond % 1000, :millisecond, in: "UTC")
-      end
-
-      private
 
       def utc_instant(milliseconds)
         ::Time

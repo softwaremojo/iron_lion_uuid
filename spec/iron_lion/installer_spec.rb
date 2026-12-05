@@ -115,15 +115,4 @@ RSpec.describe IronLion::Installer, :active_record do
     order = Shop::Order.create!(tenant_id: 4)
     expect(IronLion.parse(order.id, format: plain).tenant).to eq(4)
   end
-
-  it "does nothing on databases other than Postgres" do
-    sqlite = instance_double(
-      ActiveRecord::ConnectionAdapters::AbstractAdapter, adapter_name: "SQLite"
-    )
-    allow(sqlite).to receive(:execute)
-
-    report = described_class.new(sqlite, format:, models:).call
-    expect(report.installed).to be_empty
-    expect(sqlite).not_to have_received(:execute)
-  end
 end

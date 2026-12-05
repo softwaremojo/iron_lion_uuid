@@ -49,11 +49,19 @@ module IronLion
       millisecond, sequence = timestamp(values)
       generation = Generation.new(record:, values:, millisecond:, sequence:)
 
-      payload = @fields.sum do |field|
-        field.shift_into_payload(field.behavior.raw_value(field, generation))
-      end
+      pack { |field| field.behavior.raw_value(field, generation) }
+    end
 
-      @id_class.new(self, Layout.to_uuid(payload))
+    # Encodes fully resolved inputs without minting or resolving any values.
+    def encode(**values)
+      reject_unknown! values
+
+      pack do |field|
+        value = values.fetch(field.name) do
+          raise MissingValueError, "no value for #{field.name}; pass it to Format#encode"
+        end
+        field.behavior.encode_explicit(field, value)
+      end
     end
 
     def parse(input)
@@ -99,6 +107,11 @@ module IronLion
     end
 
     private
+
+    def pack
+      payload = @fields.sum { |field| field.shift_into_payload(yield(field)) }
+      @id_class.new(self, Layout.to_uuid(payload))
+    end
 
     def reject_unknown!(values)
       unknown = values.keys - field_names

@@ -7,6 +7,12 @@ module IronLion
       KEYWORD = :bits
       SPEC_KIND = :value
 
+      def encode_explicit(field, value)
+        return super if value.is_a?(Integer)
+
+        raise InvalidValueError, "#{field.name} must be an integer, not #{value.inspect}"
+      end
+
       def env_value(field, key, raw)
         Integer(raw, 10)
       rescue ArgumentError

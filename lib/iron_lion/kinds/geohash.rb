@@ -28,6 +28,12 @@ module IronLion
 
       def record_hint(name, record) = "#{super}, or its own #latitude/#longitude"
 
+      def encode_explicit(field, value)
+        return super if value.is_a?(String) || value.is_a?(Symbol)
+
+        raise InvalidValueError, "#{field.name} must be a geohash (String or Symbol)"
+      end
+
       def record_fallback(record)
         record if IronLion::Geohash.coordinates(record)
       end

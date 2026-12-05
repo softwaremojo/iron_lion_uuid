@@ -2,8 +2,14 @@
 
 module IronLion
   module Kinds
-    # Fields supplied exclusively by the generator, not by its caller.
+    # Fields chosen by the generator when minting, explicit when encoding.
     class Generated < Base
+      def encode_explicit(field, value)
+        return Resolver.fit!(field, value) if value.is_a?(Integer)
+
+        raise InvalidValueError, "#{field.name} must be an integer, not #{value.inspect}"
+      end
+
       def raw_value(field, generation)
         if generation.values.key?(field.name)
           raise InvalidValueError,
