@@ -52,7 +52,9 @@ RSpec.describe "Resolving field values" do
 
   describe "failures" do
     it "lists everywhere it looked" do
-      expect { tenant_for(Fixtures::Order.new) }.to raise_error(IronLion::MissingValueError) { |error|
+      expect { tenant_for(Fixtures::Order.new) }.to raise_error(
+        IronLion::MissingValueError
+      ) { |error|
         expect(error.message).to eq(<<~MESSAGE.chomp)
           No value for tenant. IronLion looked in:
             1. IronLion.generate(tenant: ...)
@@ -65,12 +67,15 @@ RSpec.describe "Resolving field values" do
 
     it "rejects an environment value that is not an integer" do
       with_env("IRON_LION_TENANT" => "acme") do
-        expect { tenant_for }.to raise_error(IronLion::InvalidValueError, /"acme"; tenant needs an integer/)
+        expect { tenant_for }.to raise_error(
+          IronLion::InvalidValueError, /"acme"; tenant needs an integer/
+        )
       end
     end
 
     it "rejects values that are not integers" do
-      expect { tenant_for(tenant: 1.5) }.to raise_error(IronLion::InvalidValueError, /must be an integer/)
+      expect { tenant_for(tenant: 1.5) }
+        .to raise_error(IronLion::InvalidValueError, /must be an integer/)
       expect { tenant_for(tenant: -1) }.to raise_error(IronLion::OverflowError)
     end
 

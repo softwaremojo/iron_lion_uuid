@@ -13,11 +13,19 @@ module IronLion
       def spec_options = { chars: chars }
 
       def spec_attributes(name)
-        super.merge(coordinate_methods: IronLion::Geohash::COORDINATE_METHODS.map { |pair| pair.map(&:to_s) })
+        super.merge(
+          coordinate_methods: IronLion::Geohash::COORDINATE_METHODS.map do |pair|
+            pair.map(&:to_s)
+          end
+        )
       end
 
       def decode(raw) = IronLion::Geohash.decode(raw, chars)
-      def encode(field, value) = encode_spatial(field, value) { IronLion::Geohash.encode(value, chars) }
+
+      def encode(field, value)
+        encode_spatial(field, value) { IronLion::Geohash.encode(value, chars) }
+      end
+
       def record_hint(name, record) = "#{super}, or its own #latitude/#longitude"
 
       def record_fallback(record)

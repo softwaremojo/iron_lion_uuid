@@ -4,7 +4,8 @@ RSpec.describe IronLion::Installer, :active_record do
   # Defined lazily: ActiveRecord is only loaded when a database is reachable.
   let(:models) do
     stub_const("Shop", Module.new)
-    stub_const("Shop::Record", Class.new(ActiveRecord::Base) { self.abstract_class = true })
+    record = Class.new(ActiveRecord::Base) { self.abstract_class = true }
+    stub_const("Shop::Record", record)
     stub_const("Shop::Order", Class.new(Shop::Record) { self.table_name = "orders" })
     stub_const("Shop::Payment", Class.new(Shop::Record) { self.table_name = "payments" })
     stub_const("Shop::Widget", Class.new(Shop::Record) { self.table_name = "widgets" })
@@ -46,9 +47,13 @@ RSpec.describe IronLion::Installer, :active_record do
 
   it "explains why it left a uuid table with a default alone, and ignores other keys" do
     report = installer.call
-    expect(report.skipped).to eq([["payments", "its id defaults to gen_random_uuid() " \
-                                               "(create it with `id: :uuid, default: nil` for IronLion ids)"]])
-    expect(report.to_s).to include("orders: IronLion ids (Shop::Order)", "payments: skipped")
+    reason = "its id defaults to gen_random_uuid() " \
+             "(create it with `id: :uuid, default: nil` for IronLion ids)"
+
+    expect(report.skipped).to eq([["payments", reason]])
+    expect(report.to_s).to include(
+      "orders: IronLion ids (Shop::Order)", "payments: skipped"
+    )
   end
 
   describe "once installed" do
@@ -66,13 +71,16 @@ RSpec.describe IronLion::Installer, :active_record do
 
       explicit = format.generate(model: Shop::Car, tenant: 1)
 
-      expect([from_ruby.model, from_postgres.model, explicit.model]).to all(eq(Shop::Vehicle))
+      models = [from_ruby.model, from_postgres.model, explicit.model]
+      expect(models).to all(eq(Shop::Vehicle))
       expect(table.to_h).not_to have_key("Shop::Car")
       expect(from_postgres.record).to be_a(Shop::Car)
     end
 
     it "fills ids for bulk inserts too" do
-      rows = Shop::Order.insert_all([{ tenant_id: 1 }, { tenant_id: 2 }], returning: :id).rows.flatten
+      orders = [{ tenant_id: 1 }, { tenant_id: 2 }]
+      rows = Shop::Order.insert_all(orders, returning: :id).rows.flatten
+
       expect(rows.map { parse(it).tenant }).to eq([1, 2])
     end
 
@@ -94,18 +102,24 @@ RSpec.describe IronLion::Installer, :active_record do
     it "uninstalls" do
       installer.uninstall
       reset_schema_cache(Shop::Order)
-      expect { Shop::Order.create!(tenant_id: 1) }.to raise_error(ActiveRecord::NotNullViolation)
+
+      expect { Shop::Order.create!(tenant_id: 1) }
+        .to raise_error(ActiveRecord::NotNullViolation)
     end
   end
 
   it "leaves the model out of triggers when the format has no model field" do
     plain = IronLion.define { tenant bits: 16 }
     described_class.new(connection, format: plain, models:).call
-    expect(IronLion.parse(Shop::Order.create!(tenant_id: 4).id, format: plain).tenant).to eq(4)
+
+    order = Shop::Order.create!(tenant_id: 4)
+    expect(IronLion.parse(order.id, format: plain).tenant).to eq(4)
   end
 
   it "does nothing on databases other than Postgres" do
-    sqlite = instance_double(ActiveRecord::ConnectionAdapters::AbstractAdapter, adapter_name: "SQLite")
+    sqlite = instance_double(
+      ActiveRecord::ConnectionAdapters::AbstractAdapter, adapter_name: "SQLite"
+    )
     allow(sqlite).to receive(:execute)
 
     report = described_class.new(sqlite, format:, models:).call

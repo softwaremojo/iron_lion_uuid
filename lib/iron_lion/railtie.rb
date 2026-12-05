@@ -24,7 +24,9 @@ module IronLion
 
     initializer "iron_lion.database_tasks" do
       ActiveSupport.on_load(:active_record) do
-        ActiveRecord::Tasks::DatabaseTasks.singleton_class.prepend(IronLion::DatabaseTasks)
+        ActiveRecord::Tasks::DatabaseTasks
+          .singleton_class
+          .prepend(IronLion::DatabaseTasks)
       end
     end
 

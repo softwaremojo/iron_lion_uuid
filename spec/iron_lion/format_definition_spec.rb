@@ -9,7 +9,13 @@ RSpec.describe "Defining a format" do
 
   it "implies a leading 48-bit created_at and fills the rest with random" do
     format = IronLion.define { tenant bits: 20 }
-    expect(layout(format)).to eq([[:created_at, :time, 48], [:tenant, :value, 20], [:random, :random, 54]])
+
+    expected = [
+      [:created_at, :time, 48],
+      [:tenant, :value, 20],
+      [:random, :random, 54]
+    ]
+    expect(layout(format)).to eq(expected)
   end
 
   it "lays fields out in declaration order" do
@@ -19,8 +25,11 @@ RSpec.describe "Defining a format" do
       node     bits: 10
       sequence bits: 12
     end
+
     expect(format.fields.map(&:offset)).to eq([0, 48, 68, 78, 88, 100])
-    expect(format.inspect).to eq("#<IronLion::Format created_at:48 tenant:20 model:10 node:10 sequence:12 random:22>")
+    expect(format.inspect).to eq(
+      "#<IronLion::Format created_at:48 tenant:20 model:10 node:10 sequence:12 random:22>"
+    )
   end
 
   it "gives some field names built-in behaviour" do
@@ -29,7 +38,13 @@ RSpec.describe "Defining a format" do
       sequence   bits: 12
       random     bits: 8
     end
-    expect(layout(format)).to eq([[:created_at, :time, 44], [:sequence, :counter, 12], [:random, :random, 66]])
+
+    expected = [
+      [:created_at, :time, 44],
+      [:sequence, :counter, 12],
+      [:random, :random, 66]
+    ]
+    expect(layout(format)).to eq(expected)
   end
 
   it "lets the kind keyword name any field" do
@@ -39,10 +54,15 @@ RSpec.describe "Defining a format" do
       salt      random: 4
       shard     bits: 6
     end
-    expect(layout(format)).to eq(
-      [[:minted_at, :time, 46], [:serial, :counter, 10], [:salt, :random, 4], [:shard, :value, 6],
-       [:random, :random, 56]]
-    )
+
+    expected = [
+      [:minted_at, :time, 46],
+      [:serial, :counter, 10],
+      [:salt, :random, 4],
+      [:shard, :value, 6],
+      [:random, :random, 56]
+    ]
+    expect(layout(format)).to eq(expected)
   end
 
   it "accepts a block parameter instead of instance_eval" do
@@ -65,7 +85,9 @@ RSpec.describe "Defining a format" do
   def epoch_ms_in(zone, expression)
     script = "require 'date'; require 'iron_lion'; " \
              "print IronLion.define { created_at bits: 40, epoch: #{expression} }.to_h[:fields][0][:epoch_ms]"
-    output, error, status = Open3.capture3({ "TZ" => zone }, RbConfig.ruby, "-Ilib", "-e", script)
+    output, error, status = Open3.capture3(
+      { "TZ" => zone }, RbConfig.ruby, "-Ilib", "-e", script
+    )
     raise error unless status.success?
 
     Integer(output)
@@ -108,8 +130,11 @@ RSpec.describe "Defining a format" do
 
   it "describes itself as data for other back ends" do
     spec = IronLion.define { node bits: 10 }.to_h
+
     expect(spec).to include(spec_version: 1, version: 8, payload_bits: 122)
-    expect(spec[:fields].first).to eq(name: :created_at, kind: :time, bits: 48, offset: 0, epoch_ms: 0)
+    expect(spec[:fields].first).to eq(
+      name: :created_at, kind: :time, bits: 48, offset: 0, epoch_ms: 0
+    )
   end
 
   describe "#to_h back-end contract" do
@@ -127,24 +152,34 @@ RSpec.describe "Defining a format" do
       format.to_h[:fields].to_h { [it[:name], it] }
     end
 
-    it "serialises value, model, counter, and random fields with lookup methods and from: markers" do
+    it "serialises value, model, counter, and random fields " \
+       "with lookup methods and from: markers" do
       expect(contract_fields[:tenant]).to eq(
         name: :tenant, kind: :value, bits: 12, offset: 44,
         record_methods: %w[iron_lion_tenant tenant_id tenant], from: true
       )
       expect(contract_fields[:model]).to eq(
-        name: :model, kind: :model, bits: 8, offset: 56, table_path: "config/iron_lion.yml",
+        name: :model, kind: :model, bits: 8, offset: 56,
+        table_path: "config/iron_lion.yml",
         record_methods: %w[iron_lion_model]
       )
-      expect(contract_fields[:sequence]).to eq(name: :sequence, kind: :counter, bits: 8, offset: 113)
-      expect(contract_fields[:random]).to eq(name: :random, kind: :random, bits: 1, offset: 121)
+      expect(contract_fields[:sequence]).to eq(
+        name: :sequence, kind: :counter, bits: 8, offset: 113
+      )
+      expect(contract_fields[:random]).to eq(
+        name: :random, kind: :random, bits: 1, offset: 121
+      )
     end
 
-    it "serialises text, h3, and geohash fields with their precision and lookup methods" do
+    it "serialises text, h3, and geohash fields " \
+       "with their precision and lookup methods" do
       expect(contract_fields[:subdomain]).to include(
-        kind: :text, chars: 3, record_methods: %w[iron_lion_subdomain subdomain_id subdomain]
+        kind: :text, chars: 3,
+        record_methods: %w[iron_lion_subdomain subdomain_id subdomain]
       )
-      expect(contract_fields[:cell]).to include(kind: :h3, resolution: 2, record_methods: %w[iron_lion_cell cell])
+      expect(contract_fields[:cell]).to include(
+        kind: :h3, resolution: 2, record_methods: %w[iron_lion_cell cell]
+      )
       expect(contract_fields[:spot]).to include(
         kind: :geohash, chars: 4, record_methods: %w[iron_lion_spot spot],
         coordinate_methods: [%w[latitude longitude], %w[lat lng], %w[lat lon]]
@@ -168,17 +203,46 @@ RSpec.describe "Defining a format" do
     end
 
     it { rejects(/\Atenant needs a width, e.g. `tenant bits: 16`\z/) { tenant } }
-    it { rejects(/tenant needs a width, e.g. `tenant bits: 16`. Did you mean bits:\?\z/) { tenant bit: 20 } }
+
+    it do
+      rejects(/tenant needs a width, e.g. `tenant bits: 16`. Did you mean bits:\?\z/) do
+        tenant bit: 20
+      end
+    end
+
     it { rejects(/\Atenant needs a width, e.g. `tenant bits: 16`\z/) { tenant size: 20 } }
     it { rejects(/give it exactly one kind/) { tenant bits: 4, counter: 4 } }
-    it { rejects(/understand epoc:; it accepts epoch:. Did you mean epoch:\?\z/) { created_at bits: 40, epoc: 0 } }
-    it { rejects(/does not understand start:; it accepts epoch:\z/) { created_at bits: 40, start: 0 } }
-    it { rejects(/node \(value\) does not understand table:/) { node bits: 4, table: "x.yml" } }
+
+    it do
+      rejects(/understand epoc:; it accepts epoch:. Did you mean epoch:\?\z/) do
+        created_at bits: 40, epoc: 0
+      end
+    end
+
+    it do
+      rejects(/does not understand start:; it accepts epoch:\z/) do
+        created_at bits: 40, start: 0
+      end
+    end
+
+    it do
+      rejects(/node \(value\) does not understand table:/) do
+        node bits: 4, table: "x.yml"
+      end
+    end
+
     it { rejects(/must be 1..122 bits/) { tenant bits: 0 } }
     it { rejects(/positional arguments/) { tenant 20 } }
     it { rejects(/tenant declared more than once/) { tenant bits: 4; tenant bits: 4 } }
     it { rejects(/one time field/) { created_at bits: 40; minted_at time: 40 } }
-    it { rejects(/created_at must be declared first/) { tenant bits: 4; created_at bits: 40 } }
+
+    it do
+      rejects(/created_at must be declared first/) do
+        tenant bits: 4
+        created_at bits: 40
+      end
+    end
+
     it { rejects(/at most one counter/) { sequence bits: 4; serial counter: 4 } }
     it { rejects(/= 126 bits.*trim 4/) { tenant bits: 78 } }
     it { rejects(/declare `random` last/) { random bits: 4; node bits: 4 } }

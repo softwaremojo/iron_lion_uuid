@@ -47,7 +47,9 @@ RSpec.describe "Postgres SQL generation" do
       print IronLion::Postgres.new(format).install_sql
     RUBY
     sql = %w[UTC Australia/Brisbane America/Los_Angeles].map do |zone|
-      output, error, status = Open3.capture3({ "TZ" => zone }, RbConfig.ruby, "-Ilib", "-e", script)
+      output, error, status = Open3.capture3(
+        { "TZ" => zone }, RbConfig.ruby, "-Ilib", "-e", script
+      )
       raise error unless status.success?
 
       output
@@ -72,10 +74,14 @@ RSpec.describe "Postgres SQL generation" do
     format = formats[:standard]
     ruby_hash = format.to_h
     json_hash = JSON.parse(JSON.generate(ruby_hash))
-    expected = IronLion::Postgres.new(format).trigger_sql("orders", model: 7, column: "uuid")
+    options = { model: 7, column: "uuid" }
+    expected = IronLion::Postgres.new(format).trigger_sql("orders", **options)
 
-    expect(IronLion::Postgres.new(ruby_hash).trigger_sql("orders", model: 7, column: "uuid")).to eq(expected)
-    expect(IronLion::Postgres.new(json_hash).trigger_sql("orders", model: 7, column: "uuid")).to eq(expected)
+    ruby_sql = IronLion::Postgres.new(ruby_hash).trigger_sql("orders", **options)
+    expect(ruby_sql).to eq(expected)
+
+    json_sql = IronLion::Postgres.new(json_hash).trigger_sql("orders", **options)
+    expect(json_sql).to eq(expected)
   end
 
   it "resolves model names via table_path when initialized from a JSON-parsed hash" do
@@ -99,11 +105,14 @@ RSpec.describe "Postgres SQL generation" do
   describe "invalid specs" do
     it "rejects an unsupported spec_version" do
       bad = formats[:minimal].to_h.merge(spec_version: 2)
-      expect { IronLion::Postgres.new(bad) }.to raise_error(IronLion::ConfigurationError, /spec_version/)
+
+      expect { IronLion::Postgres.new(bad) }
+        .to raise_error(IronLion::ConfigurationError, /spec_version/)
     end
 
     it "rejects a non-Hash, non-Format input" do
-      expect { IronLion::Postgres.new("not a format") }.to raise_error(IronLion::ConfigurationError, /Format or format/)
+      expect { IronLion::Postgres.new("not a format") }
+        .to raise_error(IronLion::ConfigurationError, /Format or format/)
     end
 
     it "rejects an empty fields list" do
@@ -112,8 +121,11 @@ RSpec.describe "Postgres SQL generation" do
     end
 
     it "rejects an unknown field kind" do
-      bad = { spec_version: 1, fields: [{ name: "x", kind: "bogus", bits: 8, offset: 0 }] }
-      expect { IronLion::Postgres.new(bad) }.to raise_error(IronLion::ConfigurationError, /unknown field kind/)
+      field = { name: "x", kind: "bogus", bits: 8, offset: 0 }
+      bad = { spec_version: 1, fields: [field] }
+
+      expect { IronLion::Postgres.new(bad) }
+        .to raise_error(IronLion::ConfigurationError, /unknown field kind/)
     end
   end
 end

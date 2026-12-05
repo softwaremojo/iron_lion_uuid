@@ -6,7 +6,10 @@ module IronLion
   # ordinary names (hash, format, display, ...) are free to be fields.
   class Builder < BasicObject
     def self.build(&block)
-      ::Kernel.raise ::IronLion::ConfigurationError, "a format needs a block of field declarations" unless block
+      unless block
+        ::Kernel.raise ::IronLion::ConfigurationError,
+                       "a format needs a block of field declarations"
+      end
 
       builder = new
       block.arity == 1 ? yield(builder) : builder.instance_eval(&block)

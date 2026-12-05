@@ -14,7 +14,12 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
 
   def declaration_options(field)
     bits = field.fetch(:bits)
-    precision = { "text" => %i[chars chars], "h3" => %i[h3 resolution], "geohash" => %i[geohash chars] }
+    precision = {
+      "text" => %i[chars chars],
+      "h3" => %i[h3 resolution],
+      "geohash" => %i[geohash chars]
+    }
+
     case field.fetch(:kind)
     when "time" then { time: bits, epoch: field.fetch(:epoch_ms) }
     when "counter", "random" then { field.fetch(:kind).to_sym => bits }
@@ -30,7 +35,9 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
   end
 
   def entropy_fields(format)
-    %i[counter random].flat_map { |kind| format.fields.select { |field| field.kind == kind } }
+    %i[counter random].flat_map do |kind|
+      format.fields.select { |field| field.kind == kind }
+    end
   end
 
   def decoded_value(value)
@@ -51,10 +58,15 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
       expect(limit).to eq(field.max + 1)
       inputs.fetch(field.name)
     end
-    format.generate(**inputs.except(*draws.map(&:name))).tap { expect(pending).to be_empty }
+
+    explicit_inputs = inputs.except(*draws.map(&:name))
+    format.generate(**explicit_inputs).tap { expect(pending).to be_empty }
   end
 
-  export_cases = %w[counter-gap-export spatial-normalized text-max-width time-upper-i128-export]
+  export_cases = %w[
+    counter-gap-export spatial-normalized text-max-width time-upper-i128-export
+  ]
+
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name}" do
       format = build_format(vector.fetch(:format))
@@ -72,7 +84,9 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
 
     it "matches the Ruby-exported JSON for #{name}" do
       spec = vector.fetch(:format)
-      expect(JSON.parse(JSON.generate(build_format(spec).to_h), symbolize_names: true)).to eq(spec)
+      exported = JSON.generate(build_format(spec).to_h)
+
+      expect(JSON.parse(exported, symbolize_names: true)).to eq(spec)
     end
   end
 end

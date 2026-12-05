@@ -17,7 +17,9 @@ RSpec.describe IronLion::Id, "#record" do
 
   it "explains when the model is not a loaded class" do
     id = format.generate(model: "Archived::Thing")
-    expect { id.record }.to raise_error(IronLion::Error, /names model "Archived::Thing", which is not a loaded class/)
+    expect { id.record }.to raise_error(
+      IronLion::Error, /names model "Archived::Thing", which is not a loaded class/
+    )
   end
 
   it "is available from a bare id through IronLion.find" do
