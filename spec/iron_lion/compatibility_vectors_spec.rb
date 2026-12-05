@@ -5,6 +5,8 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     IronLion.define do |builder|
       spec.fetch(:fields).each do |field|
         options = declaration_options(field)
+        # Mirror the exported marker without consulting the resolver.
+        options[:from] = -> { raise "explicit input should win" } if field[:from]
         builder.__send__(field.fetch(:name), **options)
       end
     end
@@ -12,20 +14,19 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
 
   def declaration_options(field)
     bits = field.fetch(:bits)
+    precision = { "text" => %i[chars chars], "h3" => %i[h3 resolution], "geohash" => %i[geohash chars] }
     case field.fetch(:kind)
     when "time" then { time: bits, epoch: field.fetch(:epoch_ms) }
-    when "counter" then { counter: bits }
-    when "random" then { random: bits }
-    when "h3" then { h3: field.fetch(:resolution) }
-    when "geohash" then { geohash: field.fetch(:chars) }
-    when "value" then value_options(field, bits)
+    when "counter", "random" then { field.fetch(:kind).to_sym => bits }
+    when *precision.keys
+      keyword, key = precision.fetch(field.fetch(:kind))
+      { keyword => field.fetch(key) }
+    when "model"
+      # Use an isolated table with no mappings so parse returns the numeric ID.
+      { bits:, table: IronLion::ModelTable.new(assign: false) }
+    when "value" then { bits: }
     else raise "no Ruby vector declaration for #{field.fetch(:kind)}"
     end
-  end
-
-  def value_options(field, bits)
-    # Mirror the exported marker without consulting the resolver.
-    { bits: }.tap { |options| options[:from] = -> { raise "explicit input should win" } if field[:from] }
   end
 
   def entropy_fields(format)
@@ -53,7 +54,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     format.generate(**inputs.except(*draws.map(&:name))).tap { expect(pending).to be_empty }
   end
 
-  export_cases = %w[counter-gap-export spatial-normalized]
+  export_cases = %w[counter-gap-export spatial-normalized text-max-width]
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name}" do
       format = build_format(vector.fetch(:format))

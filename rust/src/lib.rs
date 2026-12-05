@@ -3,6 +3,7 @@
 mod codec;
 mod format;
 mod spatial;
+mod text;
 
 pub use codec::FieldValue;
 pub use format::Format;

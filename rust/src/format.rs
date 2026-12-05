@@ -29,6 +29,7 @@ pub(crate) enum Kind {
     Value,
     Counter,
     Random,
+    Text { chars: u8 },
     Spatial(Spatial),
 }
 
@@ -121,7 +122,8 @@ impl Format {
                     }
                     Kind::Time { epoch_ms }
                 }
-                "value" => Kind::Value,
+                // Model IDs are plain integers once resolved by the caller.
+                "value" | "model" => Kind::Value,
                 "counter" if has_counter => {
                     return Err(Error("format accepts at most one counter".into()))
                 }
@@ -130,6 +132,9 @@ impl Format {
                     Kind::Counter
                 }
                 "random" => Kind::Random,
+                "text" => Kind::Text {
+                    chars: crate::text::precision(name, spec.chars, spec.bits)?,
+                },
                 "h3" => Kind::Spatial(Spatial::h3(name, spec.bits, spec.resolution)?),
                 "geohash" => Kind::Spatial(Spatial::geohash(name, spec.bits, spec.chars)?),
                 kind => return Err(Error(format!("{name}: unsupported field kind {kind:?}"))),

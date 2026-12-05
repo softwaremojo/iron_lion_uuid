@@ -8,17 +8,25 @@ use serde_json::value::RawValue;
 struct Vector<'a> {
     #[serde(borrow)]
     format: &'a RawValue,
-    inputs: BTreeMap<String, Box<RawValue>>,
+    #[serde(borrow)]
+    inputs: BTreeMap<String, &'a RawValue>,
     uuid: String,
-    decoded: BTreeMap<String, Box<RawValue>>,
+    #[serde(borrow)]
+    decoded: BTreeMap<String, &'a RawValue>,
 }
 
-fn vector_value(raw: &RawValue) -> FieldValue {
-    if raw.get().starts_with('"') {
-        FieldValue::Text(serde_json::from_str(raw.get()).unwrap())
-    } else {
-        FieldValue::Integer(serde_json::from_str(raw.get()).unwrap())
-    }
+fn values(values: BTreeMap<String, &RawValue>) -> BTreeMap<String, FieldValue> {
+    values
+        .into_iter()
+        .map(|(name, raw)| {
+            let value = if raw.get().starts_with('"') {
+                FieldValue::Text(serde_json::from_str(raw.get()).unwrap())
+            } else {
+                FieldValue::Integer(serde_json::from_str(raw.get()).unwrap())
+            };
+            (name, value)
+        })
+        .collect()
 }
 
 #[test]
@@ -35,16 +43,8 @@ fn shared_vectors_match_uuid_bytes_and_decoded_values() {
         let vector: Vector<'_> = serde_json::from_str(&json).unwrap();
         let format = Format::from_json(vector.format.get()).unwrap();
         let expected = Uuid::parse_str(&vector.uuid).unwrap();
-        let inputs = vector
-            .inputs
-            .into_iter()
-            .map(|(name, value)| (name, vector_value(&value)))
-            .collect();
-        let decoded = vector
-            .decoded
-            .into_iter()
-            .map(|(name, value)| (name, vector_value(&value)))
-            .collect();
+        let inputs = values(vector.inputs);
+        let decoded = values(vector.decoded);
         assert_eq!(
             format.encode(&inputs).unwrap().as_bytes(),
             expected.as_bytes(),

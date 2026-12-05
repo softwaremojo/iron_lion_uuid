@@ -5,11 +5,12 @@ use crate::{
     Error, Format, Uuid,
 };
 
-/// A fully resolved field value. Time is signed Unix milliseconds.
+/// A fully resolved field value; the format determines which variant to use.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FieldValue {
+    /// Signed Unix milliseconds for time; non-negative for other numeric fields.
     Integer(i128),
-    /// A string field value, including H3 indexes and geohashes.
+    /// A string for a text, H3 or geohash field; decoded in lowercase.
     Text(String),
 }
 
@@ -71,9 +72,10 @@ impl Field {
             Kind::Time { epoch_ms } => epoch_ms,
             Kind::Value | Kind::Counter | Kind::Random => 0,
             Kind::Spatial(spatial) => return spatial.encode(&self.name, value),
+            Kind::Text { chars } => return crate::text::encode(&self.name, chars, value),
         };
         let FieldValue::Integer(value) = *value else {
-            return Err(Error(format!("{}: expected an integer", self.name)));
+            return Err(Error(format!("{}: expected integer", self.name)));
         };
         let last = epoch + mask(self.bits);
         if !(epoch..=last).contains(&value) {
@@ -90,6 +92,7 @@ impl Field {
             Kind::Time { epoch_ms } => epoch_ms + raw,
             Kind::Value | Kind::Counter | Kind::Random => raw,
             Kind::Spatial(spatial) => return spatial.decode(&self.name, raw as u128),
+            Kind::Text { chars } => return Ok(crate::text::decode(raw as u128, chars)),
         }))
     }
 }
