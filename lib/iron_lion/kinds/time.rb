@@ -28,6 +28,11 @@ module IronLion
       def raw_value(field, generation) = encode_millisecond(field, generation.millisecond)
 
       def encode_explicit(field, value)
+        unless value.is_a?(Integer) || value.is_a?(::Time)
+          raise InvalidValueError,
+                "#{field.name} must be a Time or Unix milliseconds, not #{value.inspect}"
+        end
+
         encode_millisecond(field, to_millisecond(field.name, value))
       end
 

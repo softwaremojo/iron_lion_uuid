@@ -64,7 +64,7 @@ RSpec.describe IronLion::Format, "#encode" do
 
   it "requires a resolved model number without assigning one" do
     expect { format.encode(**values, model: "Shop::Order") }
-      .to raise_error(IronLion::InvalidValueError, /model number/)
+      .to raise_error(IronLion::InvalidValueError, /model.*integer/)
     expect(table.to_h).to be_empty
   end
 
@@ -72,5 +72,51 @@ RSpec.describe IronLion::Format, "#encode" do
     implicit = IronLion.define { tenant bits: 4 }
     expect { implicit.encode(created_at: 12_345, tenant: 3) }
       .to raise_error(IronLion::MissingValueError, /random/)
+  end
+
+  it "requires a resolved timestamp rather than a date or time-like object" do
+    [Date.new(2026, 1, 1), Data.define(:to_time).new(nil)].each do |input|
+      expect { format.encode(**values, created_at: input) }
+        .to raise_error(IronLion::InvalidValueError, /Time or Unix milliseconds/)
+    end
+  end
+
+  it "requires a resolved number rather than a record or numeric text" do
+    [Data.define(:id).new(3), "3"].each do |input|
+      expect { format.encode(**values, tenant: input) }
+        .to raise_error(IronLion::InvalidValueError, /tenant.*integer/)
+    end
+  end
+
+  context "with text and spatial fields" do
+    let(:format) do
+      IronLion.define do
+        tag chars: 3
+        cell h3: 9
+        location geohash: 4
+      end
+    end
+    let(:values) do
+      { created_at: 12_345, tag: "0ab", cell: "8928308280fffff",
+        location: "9q8y", random: 0 }
+    end
+
+    it "round-trips text, an H3 cell, and a geohash" do
+      id = format.parse(format.encode(**values).to_s)
+      expect(id.to_h).to include(tag: "0ab", cell: "8928308280fffff")
+      expect(id.location.geohash).to eq("9q8y")
+    end
+
+    it "requires text rather than a record with a text id" do
+      record = Data.define(:id).new("0ab")
+      expect { format.encode(**values, tag: record) }
+        .to raise_error(IronLion::InvalidValueError, /tag.*text/)
+    end
+
+    it "requires a geohash rather than a point" do
+      point = Data.define(:lat, :lon).new(37, -122)
+      expect { format.encode(**values, location: point) }
+        .to raise_error(IronLion::InvalidValueError, /location.*geohash/)
+    end
   end
 end

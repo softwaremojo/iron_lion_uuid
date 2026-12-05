@@ -22,15 +22,6 @@ module IronLion
       def record_fallback(record) = record.class
       def decode(raw) = table.model_for(raw)
 
-      def encode_explicit(field, value)
-        # Resolving a class or name can assign a new model number.
-        unless value.is_a?(Integer)
-          raise InvalidValueError, "#{field.name} must be a model number, not #{value.inspect}"
-        end
-
-        super
-      end
-
       def encode(field, value)
         case value
         when Integer then value

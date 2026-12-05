@@ -218,9 +218,11 @@ installed functions and `iron_lion_seq`. Requires PostgreSQL 13+ (for
 
 Use `Format#encode` to pack fully resolved field values into an `IronLion::Id`
 without minting an ID. Supply every field, including the timestamp, counter,
-and any implicit trailing `random` field. Pass model numbers, not model
-classes or names. Encoding does not read the clock or the environment, draw
-random bits, or call `from:` resolvers.
+and any implicit trailing `random` field. Pass a `Time` or integer Unix
+milliseconds for the timestamp, integers for `bits:` and model fields, and
+a geohash rather than coordinates for `geohash:` fields. Encoding does not
+resolve records, read the clock or environment, draw random bits, or call
+`from:` resolvers.
 
 ```ruby
 format = IronLion.define { sequence counter: 12 }

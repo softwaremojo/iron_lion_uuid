@@ -13,6 +13,12 @@ module IronLion
       def spec_options = { chars: chars }
       def decode(raw) = Base36.decode(raw)
 
+      def encode_explicit(field, value)
+        return super if value.is_a?(String) || value.is_a?(Symbol)
+
+        raise InvalidValueError, "#{field.name} must be text (String or Symbol)"
+      end
+
       def encode(field, value)
         return encode(field, value.id) if !value.is_a?(String) && !value.is_a?(Symbol) && value.respond_to?(:id)
 
