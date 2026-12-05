@@ -139,18 +139,24 @@ module IronLion
     end
 
     def model_id(model)
-      case model
-      when nil then nil
-      when Integer then model
-      else resolve_model_id(model)
-      end
-    end
+      return if model.nil?
 
-    def resolve_model_id(model)
-      field = @spec[:fields].find { it[:kind] == :model } or
+      field = @spec[:fields].find { |entry| entry[:kind] == :model } or
         raise ConfigurationError,
               "this format has no model field, so trigger_sql takes no model:"
 
+      bits = field[:bits]
+      capacity = (1 << bits) - 1
+      id = model.is_a?(Integer) ? model : resolve_model_id(model, field, capacity:)
+      raise InvalidValueError, "trigger_sql needs an integer model id, got #{id.inspect}" unless
+        id.is_a?(Integer)
+      raise OverflowError, "model #{id} does not fit in #{bits} bits (0..#{capacity})" unless
+        id.between?(0, capacity)
+
+      id
+    end
+
+    def resolve_model_id(model, field, capacity:)
       return @format.model_id(model) if @format
 
       path = field[:table_path] or
@@ -158,7 +164,6 @@ module IronLion
               "trigger_sql needs a numeric model id when initialized from a spec without table_path"
 
       table = ModelTable.new(path, assign: ModelTable.default_assign)
-      capacity = (1 << field[:bits]) - 1
       return table.id_for_class(model, capacity:) if model.is_a?(Module)
 
       table.id_for(model.to_s, capacity:)

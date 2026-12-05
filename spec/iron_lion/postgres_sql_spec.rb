@@ -151,6 +151,57 @@ RSpec.describe "Postgres SQL generation" do
     end
   end
 
+  it "preserves exact trigger SQL for model IDs at each boundary" do
+    format = IronLion.define { model bits: 3 }
+    valid = [0, 7]
+    [format, format.to_h].each do |input|
+      postgres = IronLion::Postgres.new(input)
+      valid.each do |id|
+        expect(postgres.trigger_sql("orders", model: id)).to eq(<<~SQL)
+          DROP TRIGGER IF EXISTS iron_lion_id ON "orders";
+          CREATE TRIGGER iron_lion_id BEFORE INSERT ON "orders"
+            FOR EACH ROW EXECUTE FUNCTION iron_lion_assign_id('id', '#{id}');
+        SQL
+      end
+    end
+  end
+
+  it "rejects integer model IDs outside the field bounds" do
+    format = IronLion.define { model bits: 3 }
+    invalid = [-1, 8]
+    [format, format.to_h].each do |input|
+      postgres = IronLion::Postgres.new(input)
+      invalid.each do |id|
+        expect { postgres.trigger_sql("orders", model: id) }
+          .to raise_error(IronLion::OverflowError, /0\.\.7/)
+      end
+    end
+  end
+
+  it "rejects invalid IDs returned by a model override or the model table" do
+    override = Class.new { def self.iron_lion_model_id = 8 }
+    non_integer = Class.new { def self.iron_lion_model_id = "7" }
+    with_file_backed_model_inputs do |postgres|
+      [override, "TooLargeOrder"].each do |model|
+        expect { postgres.trigger_sql("orders", model:) }
+          .to raise_error(IronLion::OverflowError, /0\.\.7/)
+      end
+      expect { postgres.trigger_sql("orders", model: non_integer) }
+        .to raise_error(IronLion::InvalidValueError, /integer/)
+    end
+  end
+
+  it "requires a model field only when a model argument is supplied" do
+    format = formats[:minimal]
+    [format, format.to_h].each do |input|
+      postgres = IronLion::Postgres.new(input)
+      expect(postgres.trigger_sql("orders", model: nil))
+        .to include("iron_lion_assign_id('id', '')")
+      expect { postgres.trigger_sql("orders", model: 7) }
+        .to raise_error(IronLion::ConfigurationError, /no model field/)
+    end
+  end
+
   describe "invalid specs" do
     it "rejects an unsupported spec_version" do
       bad = formats[:minimal].to_h.merge(spec_version: 2)
