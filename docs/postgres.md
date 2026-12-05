@@ -19,7 +19,14 @@ the public behaviour; this file covers how it is built and what is settled.
 - The trigger reads the inserted row as jsonb, using the same column conventions as the
   Ruby `Resolver`. An integer `iron_lion_model` column overrides the trigger's model number.
 - `iron_lion.<field>` settings take the place of `ENV["IRON_LION_<FIELD>"]`.
-- STI subclasses are numbered by their `base_class` in both back ends.
+- STI subclasses are numbered by their `base_class` in both back ends,
+  including when generating a trigger from a hash with `table_path`.
+  `trigger_sql` validates the resolved numeric ID against the model field
+  before emitting SQL. An integer on the inserted row is still checked by
+  the database and can override the trigger ID.
+- A direct geohash value wins over coordinate lookup. Otherwise the trigger
+  uses the first complete pair in `coordinate_methods`, defaulting to
+  `latitude`/`longitude`, `lat`/`lng`, then `lat`/`lon` if the key is absent.
 
 ## Counter (settled)
 
@@ -33,8 +40,15 @@ and takes random counter bits in both back ends.
 
 ## Scope
 
-Postgres only. Other databases use Ruby generation. ActiveRecord leaves a nil id to the
-database and reads it back with `RETURNING`.
+The SQL back end is Postgres only. For an eligible Postgres table (a `uuid` primary
+key with no default), ActiveRecord normally leaves a missing id to the trigger and
+reads it back with `RETURNING`. If the format has a `from:` field, a `before_create`
+callback assigns the missing id in Ruby. Raw SQL and `insert_all` bypass the callback;
+the trigger remains installed for them.
+
+On other databases, there is no IronLion trigger. Instead of relying on a Rails
+callback, call `IronLion.generate(record).to_s` and assign the id before saving,
+as shown in the [Rails README example](../README.md#rails-without-postgres).
 
 ## Specs
 

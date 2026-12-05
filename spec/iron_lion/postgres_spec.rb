@@ -328,6 +328,57 @@ RSpec.describe IronLion::Postgres, :postgres do
     end
   end
 
+  it "uses the built-in coordinate lookup when a spec omits coordinate_methods" do
+    format = IronLion.define { spot geohash: 8 }
+    spec = format.to_h
+    spec[:fields].find { |entry| entry[:kind] == :geohash }.delete(:coordinate_methods)
+    postgres = described_class.new(spec)
+    db.exec(postgres.install_sql)
+    sql("CREATE TABLE places (id uuid, lat numeric, lon numeric)")
+    db.exec(postgres.trigger_sql("places"))
+
+    uuid = value("INSERT INTO places (lat, lon) VALUES (57.64911, 10.40744) RETURNING id")
+    expect(decoded(uuid, with: format).spot.geohash).to eq("u4pruydq")
+  end
+
+  describe "the insert trigger with custom geohash coordinates" do
+    let(:location_format) { IronLion.define { spot geohash: 8 } }
+
+    before do
+      spec = location_format.to_h
+      field = spec[:fields].find { |entry| entry[:kind] == :geohash }
+      field[:coordinate_methods] = [%w[north east], ["backup$iron_lion$", "backup'east"]]
+      postgres = described_class.new(spec)
+      db.exec(postgres.install_sql)
+      sql(<<~SQL)
+        CREATE TABLE places (id uuid, north numeric, east numeric,
+          "backup$iron_lion$" numeric, "backup'east" numeric, spot text)
+      SQL
+      db.exec(postgres.trigger_sql("places"))
+    end
+
+    def insert_place(north:, east:, spot: nil)
+      uuid = value(<<~SQL, north, east, spot)
+        INSERT INTO places (north, east, "backup$iron_lion$", "backup'east", spot)
+        VALUES ($1, $2, 0, 0, $3) RETURNING id
+      SQL
+      decoded(uuid, with: location_format).spot.geohash
+    end
+
+    it "uses the first complete coordinate pair" do
+      expect(insert_place(north: 57.64911, east: 10.40744)).to eq("u4pruydq")
+    end
+
+    it "tries the next pair when the first is incomplete" do
+      expect(insert_place(north: 57.64911, east: nil)).to eq("s0000000")
+    end
+
+    it "prefers a direct geohash value to coordinates" do
+      expect(insert_place(north: 57.64911, east: 10.40744, spot: "zzzzzzzz"))
+        .to eq("zzzzzzzz")
+    end
+  end
+
   describe "SQL generation" do
     it "refuses a model for a format without a model field" do
       expect { described_class.new(spatial).trigger_sql("shops", model: "Shop") }

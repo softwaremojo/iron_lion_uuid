@@ -278,15 +278,3 @@ BEGIN
   RETURN _value::numeric;
 END
 $iron_lion$;
-
--- A row's own coordinates as a geohash: latitude/longitude, lat/lng or lat/lon.
-CREATE OR REPLACE FUNCTION iron_lion_row_geohash(row_data jsonb, chars integer) RETURNS text
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
-BEGIN
-  RETURN coalesce(
-    iron_lion_geohash((row_data ->> 'latitude')::numeric, (row_data ->> 'longitude')::numeric, chars),
-    iron_lion_geohash((row_data ->> 'lat')::numeric, (row_data ->> 'lng')::numeric, chars),
-    iron_lion_geohash((row_data ->> 'lat')::numeric, (row_data ->> 'lon')::numeric, chars)
-  );
-END
-$iron_lion$;
