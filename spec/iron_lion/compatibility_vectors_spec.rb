@@ -54,7 +54,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     format.generate(**inputs.except(*draws.map(&:name))).tap { expect(pending).to be_empty }
   end
 
-  export_cases = %w[counter-gap-export spatial-normalized text-max-width]
+  export_cases = %w[counter-gap-export spatial-normalized text-max-width time-upper-i128-export]
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name}" do
       format = build_format(vector.fetch(:format))

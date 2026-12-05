@@ -92,6 +92,8 @@ impl Format {
     /// Load v1 JSON as authored directly or exported by Ruby's `Format#to_h`.
     /// Known layout settings are valid only on their corresponding kinds.
     /// Ruby lookup metadata and unknown keys are ignored.
+    /// `epoch_ms` must fit in `i128`, even if the field can encode offsets
+    /// that represent timestamps above `i128::MAX`.
     pub fn from_json(json: &str) -> Result<Self, Error> {
         require_object(json, "format")?;
         let spec: Spec<'_> = serde_json::from_str(json).map_err(json_error)?;
@@ -155,11 +157,6 @@ impl Format {
                     let epoch_ms = spec
                         .parse_option::<i128>("epoch_ms", spec.epoch_ms)?
                         .ok_or_else(|| Error(format!("{name}: missing epoch_ms")))?;
-                    if epoch_ms.checked_add(mask(spec.bits)).is_none() {
-                        return Err(Error(format!(
-                            "{name}: epoch_ms and width exceed the timestamp range"
-                        )));
-                    }
                     Kind::Time { epoch_ms }
                 }
                 // Model IDs are plain integers once resolved by the caller.
@@ -209,6 +206,11 @@ impl Format {
 
 pub(crate) fn mask(bits: u8) -> i128 {
     (1_i128 << bits) - 1
+}
+
+// The bit field can represent offsets whose absolute timestamps do not fit in i128.
+pub(crate) fn last_representable_value(epoch: i128, bits: u8) -> i128 {
+    epoch.saturating_add(mask(bits))
 }
 
 fn valid_field_name(name: &str) -> bool {

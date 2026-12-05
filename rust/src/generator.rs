@@ -5,7 +5,7 @@ use std::{
 };
 
 use crate::{
-    format::{mask, Field, Kind},
+    format::{last_representable_value, mask, Field, Kind},
     Error, FieldValue, Format, Uuid,
 };
 
@@ -33,7 +33,7 @@ impl Generator {
         let Kind::Time { epoch_ms } = time.kind else {
             unreachable!("validated formats start with a time field");
         };
-        let last_timestamp = epoch_ms + mask(time.bits);
+        let last_timestamp = last_representable_value(epoch_ms, time.bits);
         Ok(Self {
             format,
             counter_index,

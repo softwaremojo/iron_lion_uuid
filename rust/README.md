@@ -30,9 +30,12 @@ assert_eq!(format.decode(uuid)?, fields);
 ```
 
 Time inputs and decoded timestamps are **Unix milliseconds**, not offsets from
-`epoch_ms`. Supply all fields explicitly, including counter and random fields
-when present. The codec never reads the clock or draws randomness. The caller
-chooses the layout for decoding; UUIDs do not carry a layout identifier.
+`epoch_ms`. Rust requires `epoch_ms` and timestamps to fit in `i128`. A layout
+can still load if adding its highest offset to `epoch_ms` would exceed
+`i128::MAX`: decoding such an offset or minting past the representable range
+returns an error. Supply all fields explicitly, including counter and random
+fields when present. The codec never reads the clock or draws randomness. The
+caller chooses the layout for decoding; UUIDs do not carry a layout identifier.
 
 Pass model IDs as `FieldValue::Integer`. The caller owns the number-to-model
 mapping; the codec checks only the field width and does not open model tables

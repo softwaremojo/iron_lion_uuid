@@ -54,3 +54,23 @@ fn shared_vectors_match_uuid_bytes_and_decoded_values() {
     }
     assert!(count > 0, "no shared vectors read");
 }
+
+#[test]
+fn rejects_unrepresentable_timestamps_in_the_ruby_export() {
+    let vector: Vector<'_> = serde_json::from_str(include_str!(
+        "../../test_vectors/time-upper-i128-export.json"
+    ))
+    .unwrap();
+    let format = Format::from_json(vector.format.get()).unwrap();
+    // Ruby generated this UUID at i128::MAX + 1 for the same layout and tenant.
+    let above_max = Uuid::parse_str("80000000-0000-8000-8000-000000000007").unwrap();
+    let err = format.decode(above_max).unwrap_err().to_string();
+    assert!(err.contains("born") && err.contains("i128"), "{err}");
+
+    let mut inputs = values(vector.inputs);
+    for ms in [i128::MAX - 1, i128::MIN] {
+        inputs.insert("born".into(), FieldValue::Integer(ms));
+        let err = format.encode(&inputs).unwrap_err().to_string();
+        assert!(err.contains("born") && err.contains("range"), "{err}");
+    }
+}

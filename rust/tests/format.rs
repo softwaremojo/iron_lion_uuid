@@ -102,12 +102,19 @@ fn rejects_malformed_layouts_before_use() {
 }
 
 #[test]
-fn rejects_epoch_whose_last_instant_overflows() {
-    let json = layout()
-        .to_string()
-        .replace("\"epoch_ms\":0", &format!("\"epoch_ms\":{}", i128::MAX));
-    let error = Format::from_json(&json).err().unwrap();
-    assert!(error.to_string().contains("epoch_ms"), "{error}");
+fn rejects_an_epoch_that_is_itself_outside_i128() {
+    let json = layout().to_string();
+    for epoch in [
+        "170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105729",
+    ] {
+        let json = json.replace("\"epoch_ms\":0", &format!("\"epoch_ms\":{epoch}"));
+        let error = Format::from_json(&json).unwrap_err().to_string();
+        assert!(
+            error.contains("created_at") && error.contains("epoch_ms"),
+            "{error}"
+        );
+    }
 }
 
 #[test]

@@ -60,8 +60,12 @@ fn a_varying_field_before_the_counter_can_reverse_uuid_order() {
 }
 
 #[test]
-fn rejects_range_exhaustion_without_wrapping_at_either_kind_of_upper_limit() {
-    for (epoch, last_ms) in [(100, 101), (i128::MAX - 1, i128::MAX)] {
+fn rejects_range_exhaustion_without_wrapping() {
+    for (epoch, last_ms) in [
+        (100, 101),
+        (i128::MAX - 1, i128::MAX),
+        (i128::MAX, i128::MAX),
+    ] {
         let format = layout(1, epoch);
         let generator = Generator::new(format.clone()).unwrap();
         for counter in 0..4 {

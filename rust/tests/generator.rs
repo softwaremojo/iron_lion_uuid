@@ -74,6 +74,21 @@ fn rejects_caller_overrides_of_generated_fields() {
 }
 
 #[test]
+fn reports_wall_time_before_an_epoch_at_i128_max() {
+    let format = Format::from_json(&format!(
+        r#"{{"spec_version":1,"version":8,"payload_bits":122,"fields":[
+          {{"name":"born","kind":"time","bits":1,"offset":0,"epoch_ms":{}}},
+          {{"name":"tick","kind":"counter","bits":121,"offset":1}}
+        ]}}"#,
+        i128::MAX
+    ))
+    .unwrap();
+    let generator = Generator::new(format).unwrap();
+    let err = generator.mint(&BTreeMap::new()).unwrap_err().to_string();
+    assert!(err.contains("born") && err.contains("range"), "{err}");
+}
+
+#[test]
 fn a_counterless_format_still_round_trips_through_the_codec() {
     let format = Format::from_json(
         r#"{"spec_version":1,"version":8,"payload_bits":122,"fields":[

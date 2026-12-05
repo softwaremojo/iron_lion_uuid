@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    format::{mask, Field, Kind, VERSION},
+    format::{last_representable_value, mask, Field, Kind, VERSION},
     Error, Format, Uuid,
 };
 
@@ -48,6 +48,7 @@ impl Format {
 
     /// Decode a UUIDv8 with the RFC variant using this layout. UUIDs do not
     /// contain a format identifier, so the caller must choose the layout.
+    /// Returns an error if the decoded timestamp does not fit in `i128`.
     pub fn decode(&self, uuid: Uuid) -> Result<BTreeMap<String, FieldValue>, Error> {
         let bits = uuid.as_u128();
         if (bits >> 76) & 0xf != u128::from(VERSION) || (bits >> 62) & 0b11 != VARIANT {
@@ -77,7 +78,7 @@ impl Field {
         let FieldValue::Integer(value) = *value else {
             return Err(Error(format!("{}: expected integer", self.name)));
         };
-        let last = epoch + mask(self.bits);
+        let last = last_representable_value(epoch, self.bits);
         if !(epoch..=last).contains(&value) {
             return Err(Error(format!(
                 "{}: {value} is outside the {}-bit range {epoch}..={last}",
@@ -89,7 +90,12 @@ impl Field {
 
     fn decode(&self, raw: i128) -> Result<FieldValue, Error> {
         Ok(FieldValue::Integer(match self.kind {
-            Kind::Time { epoch_ms } => epoch_ms + raw,
+            Kind::Time { epoch_ms } => epoch_ms.checked_add(raw).ok_or_else(|| {
+                Error(format!(
+                    "{}: decoded Unix milliseconds exceed the i128 range",
+                    self.name
+                ))
+            })?,
             Kind::Value | Kind::Counter | Kind::Random => raw,
             Kind::Spatial(spatial) => return spatial.decode(&self.name, raw as u128),
             Kind::Text { chars } => return Ok(crate::text::decode(raw as u128, chars)),
