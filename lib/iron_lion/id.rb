@@ -51,7 +51,7 @@ module IronLion
     def hash = [Id, @uuid].hash
 
     def inspect
-      shown = format.fields.reject { _1.kind == :random }
+      shown = format.fields.reject { _1.behavior.random_bits? }
       details = shown.map { |field| "#{field.name}=#{show(self[field.name])}" }
       "#<IronLion::Id #{self} #{details.join(' ')}>"
     end

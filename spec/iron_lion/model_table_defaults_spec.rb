@@ -7,7 +7,7 @@ RSpec.describe IronLion::ModelTable, ".default" do
   end
 
   it "keeps tables in memory and assigning unless told otherwise" do
-    table = IronLion.define { model bits: 8 }.fields[1].options[:table]
+    table = IronLion.define { model bits: 8 }.fields[1].behavior.table
     expect(table.path).to be_nil
     expect(table).to be_assign
   end
@@ -16,8 +16,8 @@ RSpec.describe IronLion::ModelTable, ".default" do
     described_class.default_path = "config/iron_lion.yml"
     described_class.default_assign = false
 
-    implied = IronLion.define { model bits: 8 }.fields[1].options[:table]
-    named = IronLion.define { model bits: 8, table: "elsewhere.yml" }.fields[1].options[:table]
+    implied = IronLion.define { model bits: 8 }.fields[1].behavior.table
+    named = IronLion.define { model bits: 8, table: "elsewhere.yml" }.fields[1].behavior.table
 
     expect([implied.path, implied.assign?]).to eq(["config/iron_lion.yml", false])
     expect([named.path, named.assign?]).to eq(["elsewhere.yml", false])
