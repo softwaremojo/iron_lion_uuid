@@ -4,7 +4,7 @@ module IronLion
   # A complete, validated layout of 122 payload bits. Build one with
   # IronLion.configure or IronLion.define rather than directly.
   #
-  # Every format leads with a time field, so ids always sort by creation.
+  # The leading time field sorts IDs by encoded millisecond first.
   # Bits left over after the declared fields become a trailing `random`.
   class Format
     SPEC_VERSION = 1
@@ -46,6 +46,8 @@ module IronLion
 
     def generate(record = nil, **values)
       reject_unknown! values
+      return generate_without_counter(record, values) unless @counter || values[@time.name]
+
       millisecond, sequence = timestamp(values)
       generation = Generation.new(record:, values:, millisecond:, sequence:)
 
@@ -110,8 +112,26 @@ module IronLion
 
     private
 
+    def generate_without_counter(record, values)
+      # A resolver can run application code. Resolve fields before taking the
+      # clock lock so the lock only covers timestamp encoding and ID assembly.
+      generation = Generation.new(record:, values:, millisecond: nil, sequence: nil)
+      suffix = @fields.drop(1).sum do |field|
+        field.shift_into_payload(field.behavior.raw_value(field, generation))
+      end
+
+      @clock.with_counterless_timestamp do |millisecond|
+        raw_time = @time.behavior.encode_explicit(@time, millisecond)
+        build_id(@time.shift_into_payload(raw_time) | suffix)
+      end
+    end
+
     def pack
       payload = @fields.sum { |field| field.shift_into_payload(yield(field)) }
+      build_id(payload)
+    end
+
+    def build_id(payload)
       @id_class.new(self, Layout.to_uuid(payload))
     end
 

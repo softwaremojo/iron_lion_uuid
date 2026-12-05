@@ -68,7 +68,7 @@ module IronLion
       return if times.empty? || declarations.first.behavior.clock_source?
 
       raise ConfigurationError,
-            "#{times.first.name} must be declared first: IronLion ids always sort by creation time"
+            "#{times.first.name} must be declared first: IDs sort by encoded time first"
     end
 
     def fill_remainder(declarations)

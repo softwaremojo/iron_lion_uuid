@@ -4,7 +4,7 @@ module IronLion
   # A minted or parsed id. Each format has its own subclass with a reader
   # per field, so `id.tenant` and `id[:tenant]` both work.
   #
-  # Ids compare by their 128-bit value, which is creation order.
+  # IDs compare by their 128-bit value, starting with the encoded timestamp.
   class Id
     include Comparable
 

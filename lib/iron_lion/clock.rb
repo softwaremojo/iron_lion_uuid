@@ -1,13 +1,11 @@
 # frozen_string_literal: true
 
 module IronLion
-  # Hands out (millisecond, sequence) pairs that strictly increase within a
-  # process, Snowflake style.
-  #
-  # When a millisecond's sequence space runs out, or the system clock steps
-  # backwards, the clock borrows the next millisecond instead of blocking.
-  # Ids stay unique and ordered; created_at may run a few ms ahead of the
-  # wall clock until real time catches up.
+  # Allocates timestamps for one format instance. With a counter, the
+  # (millisecond, sequence) pair strictly increases in allocation order.
+  # The clock borrows the next millisecond only when the counter runs out,
+  # so encoded time can get ahead of wall time rather than blocking.
+  # Without a counter, it holds the last millisecond during rollback.
   class Clock
     attr_writer :source
 
@@ -19,7 +17,7 @@ module IronLion
       }
 
       @mutex = Mutex.new
-      @last = -1
+      @last = sequence_max ? -1 : nil
       @sequence = 0
     end
 
@@ -28,7 +26,7 @@ module IronLion
     end
 
     def tick
-      return [now, nil] unless @sequence_max
+      return with_counterless_timestamp { |millisecond| [millisecond, nil] } unless @sequence_max
 
       @mutex.synchronize do
         current = now
@@ -44,6 +42,17 @@ module IronLion
         end
 
         [@last, @sequence]
+      end
+    end
+
+    # Commit the hold only after the timestamp has been encoded successfully.
+    def with_counterless_timestamp
+      @mutex.synchronize do
+        current = now
+        millisecond = @last && @last > current ? @last : current
+        result = yield millisecond
+        @last = millisecond
+        result
       end
     end
   end
