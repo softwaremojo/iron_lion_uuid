@@ -14,11 +14,13 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
 
   def declaration_options(field)
     bits = field.fetch(:bits)
+    precision = { "text" => %i[chars chars], "h3" => %i[h3 resolution], "geohash" => %i[geohash chars] }
     case field.fetch(:kind)
     when "time" then { time: bits, epoch: field.fetch(:epoch_ms) }
-    when "counter" then { counter: bits }
-    when "random" then { random: bits }
-    when "text" then { chars: field.fetch(:chars) }
+    when "counter", "random" then { field.fetch(:kind).to_sym => bits }
+    when *precision.keys
+      keyword, key = precision.fetch(field.fetch(:kind))
+      { keyword => field.fetch(key) }
     when "model"
       # Use an isolated table with no mappings so parse returns the numeric ID.
       { bits:, table: IronLion::ModelTable.new(assign: false) }
@@ -29,6 +31,14 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
 
   def entropy_fields(format)
     %i[counter random].flat_map { |kind| format.fields.select { |field| field.kind == kind } }
+  end
+
+  def decoded_value(value)
+    case value
+    when Time then (value.to_r * 1000).to_i
+    when IronLion::Location then value.geohash
+    else value
+    end
   end
 
   def encode(format, inputs)
@@ -44,7 +54,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     format.generate(**inputs.except(*draws.map(&:name))).tap { expect(pending).to be_empty }
   end
 
-  export_cases = %w[counter-gap-export text-max-width]
+  export_cases = %w[counter-gap-export spatial-normalized text-max-width]
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name}" do
       format = build_format(vector.fetch(:format))
@@ -54,7 +64,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     it "decodes #{name}" do
       format = build_format(vector.fetch(:format))
       id = format.parse(vector.fetch(:uuid))
-      decoded = id.to_h.transform_values { |value| value.is_a?(Time) ? (value.to_r * 1000).to_i : value }
+      decoded = id.to_h.transform_values { |value| decoded_value(value) }
       expect(decoded).to eq(vector.fetch(:decoded))
     end
 

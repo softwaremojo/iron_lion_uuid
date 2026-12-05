@@ -2,8 +2,8 @@
 
 Load a v1 JSON layout at startup, either directly authored or exported in Ruby
 with `JSON.generate(format.to_h)`. No Ruby or database is needed to build or use
-this crate. The explicit codec supports time, value, model, text, counter and
-random fields. Ruby lookup metadata does not run in Rust.
+this crate. The explicit codec supports time, value, model, text, counter,
+random, H3 and geohash fields. Ruby lookup metadata does not run in Rust.
 
 ## Explicit codec
 
@@ -41,6 +41,14 @@ corresponding bijective base-36 bit width (e.g. 6 bits for 1 character, 26 bits
 for 5). Pass `FieldValue::Text` with a nonempty ASCII alphanumeric string up
 to that length. Decoded text is lowercase and preserves leading zeroes. Rust
 does not apply Unicode- or locale-specific case mappings.
+
+H3 fields take an integer cell index or `FieldValue::Text` containing a hex
+cell index (optional `0x` prefix). The codec validates the cell using `h3o`,
+maps finer cells to the configured parent, and rejects coarser cells. Decode
+returns the canonical lowercase hex index. Geohash fields take a geohash
+string and decode to its lowercase prefix at the configured precision,
+preserving leading zeroes. Convert coordinates to an H3 cell or geohash
+before calling the explicit codec.
 
 ## Automatic minting
 

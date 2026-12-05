@@ -1,0 +1,71 @@
+{
+  "format": {
+    "spec_version": 1,
+    "version": 8,
+    "payload_bits": 122,
+    "fields": [
+      {
+        "name": "created_at",
+        "kind": "time",
+        "bits": 48,
+        "offset": 0,
+        "epoch_ms": 0
+      },
+      {
+        "name": "cell",
+        "kind": "h3",
+        "bits": 31,
+        "offset": 48,
+        "resolution": 8,
+        "record_methods": [
+          "iron_lion_cell",
+          "cell"
+        ]
+      },
+      {
+        "name": "spot",
+        "kind": "geohash",
+        "bits": 40,
+        "offset": 79,
+        "chars": 8,
+        "record_methods": [
+          "iron_lion_spot",
+          "spot"
+        ],
+        "coordinate_methods": [
+          [
+            "latitude",
+            "longitude"
+          ],
+          [
+            "lat",
+            "lng"
+          ],
+          [
+            "lat",
+            "lon"
+          ]
+        ]
+      },
+      {
+        "name": "random",
+        "kind": "random",
+        "bits": 3,
+        "offset": 119
+      }
+    ]
+  },
+  "inputs": {
+    "created_at": 1767225600000,
+    "cell": " 0X8928308280FFFFF ",
+    "spot": " U4PRUYDQQVJXYZ ",
+    "random": 5
+  },
+  "uuid": "019b76da-a800-8283-820a-06895bebccb5",
+  "decoded": {
+    "created_at": 1767225600000,
+    "cell": "8828308281fffff",
+    "spot": "u4pruydq",
+    "random": 5
+  }
+}

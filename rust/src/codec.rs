@@ -10,7 +10,7 @@ use crate::{
 pub enum FieldValue {
     /// Signed Unix milliseconds for time; non-negative for other numeric fields.
     Integer(i128),
-    /// ASCII letters and digits for a text field; decoded in lowercase.
+    /// A string for a text, H3 or geohash field; decoded in lowercase.
     Text(String),
 }
 
@@ -56,14 +56,13 @@ impl Format {
             )));
         }
         let payload = ((bits >> 80) << 74) | (((bits >> 64) & MID_MASK) << 62) | (bits & LOW_MASK);
-        Ok(self
-            .fields
+        self.fields
             .iter()
             .map(|field| {
                 let raw = (payload >> field.shift) as i128 & mask(field.bits);
-                (field.name.clone(), field.decode(raw))
+                Ok((field.name.clone(), field.decode(raw)?))
             })
-            .collect())
+            .collect()
     }
 }
 
@@ -72,6 +71,7 @@ impl Field {
         let epoch = match self.kind {
             Kind::Time { epoch_ms } => epoch_ms,
             Kind::Value | Kind::Counter | Kind::Random => 0,
+            Kind::Spatial(spatial) => return spatial.encode(&self.name, value),
             Kind::Text { chars } => return crate::text::encode(&self.name, chars, value),
         };
         let FieldValue::Integer(value) = *value else {
@@ -87,11 +87,12 @@ impl Field {
         Ok((value - epoch) as u128)
     }
 
-    fn decode(&self, raw: i128) -> FieldValue {
-        FieldValue::Integer(match self.kind {
+    fn decode(&self, raw: i128) -> Result<FieldValue, Error> {
+        Ok(FieldValue::Integer(match self.kind {
             Kind::Time { epoch_ms } => epoch_ms + raw,
             Kind::Value | Kind::Counter | Kind::Random => raw,
-            Kind::Text { chars } => return crate::text::decode(raw as u128, chars),
-        })
+            Kind::Spatial(spatial) => return spatial.decode(&self.name, raw as u128),
+            Kind::Text { chars } => return Ok(crate::text::decode(raw as u128, chars)),
+        }))
     }
 }

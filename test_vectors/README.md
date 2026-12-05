@@ -7,7 +7,8 @@ Each JSON file describes one deterministic case:
   as integer Unix milliseconds and explicit counter/random values when present.
 - `uuid`: expected UUIDv8, in canonical hyphenated form.
 - `decoded`: expected decoded values by field name, with time normalized to
-  integer Unix milliseconds.
+  integer Unix milliseconds, H3 to canonical hex, and geohash to its
+  canonical string (not Ruby's `Location` object).
 
 Text values are JSON strings. Model IDs remain integers. Integers are exact
 JSON number tokens, including values above 64 bits. Do not round-trip these
