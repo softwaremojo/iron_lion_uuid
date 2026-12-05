@@ -102,6 +102,55 @@ RSpec.describe "Postgres SQL generation" do
       .to raise_error(IronLion::ConfigurationError, /numeric model id/)
   end
 
+  def with_file_backed_model_inputs
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "models.yml")
+      File.write(path, <<~YAML)
+        models:
+          Order: 2
+          SpecialOrder: 3
+          OverrideOrder: 4
+          TooLargeOrder: 8
+      YAML
+      format = IronLion.define { model bits: 3, table: path }
+      [format, format.to_h, JSON.parse(JSON.generate(format.to_h))].each do |input|
+        yield IronLion::Postgres.new(input)
+      end
+    end
+  end
+
+  def define_model_classes
+    stub_const("Order", Class.new)
+    stub_const("SpecialOrder", Class.new(Order) do
+      def self.base_class = Order
+    end)
+    stub_const("OverrideOrder", Class.new do
+      def self.iron_lion_model_id = 7
+    end)
+    stub_const("SpecialOverrideOrder", Class.new(OverrideOrder) do
+      def self.base_class = OverrideOrder
+      def self.iron_lion_model_id = 6
+    end)
+  end
+
+  it "resolves model classes the same way for Format and both hash encodings" do
+    define_model_classes
+
+    with_file_backed_model_inputs do |postgres|
+      { Order => 2, SpecialOrder => 2, SpecialOverrideOrder => 7 }.each do |type, id|
+        expect(postgres.trigger_sql("orders", model: type))
+          .to include("iron_lion_assign_id('id', '#{id}')")
+      end
+    end
+  end
+
+  it "rejects anonymous model classes before looking them up" do
+    with_file_backed_model_inputs do |postgres|
+      expect { postgres.trigger_sql("orders", model: Class.new) }
+        .to raise_error(IronLion::InvalidValueError, /anonymous/)
+    end
+  end
+
   describe "invalid specs" do
     it "rejects an unsupported spec_version" do
       bad = formats[:minimal].to_h.merge(spec_version: 2)

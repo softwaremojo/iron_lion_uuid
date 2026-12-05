@@ -25,7 +25,7 @@ module IronLion
       def encode(field, value)
         case value
         when Integer then value
-        when Module then encode_class(field, value)
+        when Module then table.id_for_class(value, capacity: field.max)
         when String, Symbol then table.id_for(value.to_s, capacity: field.max)
         else encode(field, value.class)
         end
@@ -36,18 +36,6 @@ module IronLion
       def configuration = [*super, table]
 
       private
-
-      def encode_class(field, value)
-        # STI subclasses share a table and take their base class's number.
-        value = value.base_class if value.respond_to?(:base_class)
-        return value.iron_lion_model_id if value.respond_to?(:iron_lion_model_id)
-        unless value.name
-          raise InvalidValueError,
-                "#{value.inspect} is anonymous; only named classes get model ids"
-        end
-
-        table.id_for(value.name, capacity: field.max)
-      end
 
       def build_table(table)
         case table

@@ -157,9 +157,11 @@ module IronLion
         raise ConfigurationError,
               "trigger_sql needs a numeric model id when initialized from a spec without table_path"
 
-      name = model.is_a?(Module) ? model.name : model.to_s
       table = ModelTable.new(path, assign: ModelTable.default_assign)
-      table.id_for(name, capacity: (1 << field[:bits]) - 1)
+      capacity = (1 << field[:bits]) - 1
+      return table.id_for_class(model, capacity:) if model.is_a?(Module)
+
+      table.id_for(model.to_s, capacity:)
     end
 
     def normalize_spec(raw)
