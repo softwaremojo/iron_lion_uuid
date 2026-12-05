@@ -49,7 +49,9 @@ module IronLion
       def parsed_epoch(name, epoch)
         # DateTime.parse can silently treat an unknown zone or an out-of-range
         # offset as UTC. Use Date._parse to validate the supplied offset before
-        # conversion, then check that DateTime.parse preserved it.
+        # conversion, then check that DateTime.parse preserved it. Drop these
+        # checks once DateTime.parse rejects invalid zones and offsets and
+        # preserves valid offsets on all supported Ruby versions.
         parts = Date._parse(epoch)
         if parts.key?(:zone) && (parts[:offset].nil? || parts[:offset].abs >= 86_400)
           raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"
