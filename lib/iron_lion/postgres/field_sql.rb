@@ -24,7 +24,8 @@ module IronLion
       def row_expression(field)
         case field[:kind]
         when :value then "iron_lion_row(_row, #{sql_columns(field)})::numeric"
-        when :model then "coalesce(iron_lion_row_model(_row, #{sql_columns(field)}), nullif(TG_ARGV[1], '')::numeric)"
+        when :model
+          "coalesce(iron_lion_row_model(_row, #{sql_columns(field)}), nullif(TG_ARGV[1], '')::numeric)"
         when :text then "iron_lion_row(_row, #{sql_columns(field)})"
         when :h3 then "iron_lion_row_h3(_row, #{sql_columns(field)})"
         when :geohash
@@ -75,7 +76,8 @@ module IronLion
       def sql_columns(field)
         methods = field[:record_methods]
         unless methods.is_a?(Array) && !methods.empty?
-          raise ConfigurationError, "#{field[:name]} (#{field[:kind]}) is missing :record_methods in format spec"
+          raise ConfigurationError,
+                "#{field[:name]} (#{field[:kind]}) is missing :record_methods in format spec"
         end
 
         methods.map { literal(it) }.join(", ")

@@ -12,7 +12,9 @@ RSpec.describe IronLion::Clock do
 
   it "borrows the next millisecond rather than blocking when the sequence runs out" do
     ticks = Array.new(6) { clock.tick }
-    expect(ticks).to eq([[1000, 0], [1000, 1], [1000, 2], [1000, 3], [1001, 0], [1001, 1]])
+    expect(ticks).to eq(
+      [[1000, 0], [1000, 1], [1000, 2], [1000, 3], [1001, 0], [1001, 1]]
+    )
   end
 
   it "stays monotonic when the system clock steps backwards" do
@@ -27,7 +29,11 @@ RSpec.describe IronLion::Clock do
 
   it "never repeats under contention" do
     format = IronLion.define { sequence bits: 4 }
-    ids = Array.new(8) { Thread.new { Array.new(2000) { format.generate } } }.flat_map(&:value)
+    threads = Array.new(8) do
+      Thread.new { Array.new(2000) { format.generate } }
+    end
+    ids = threads.flat_map(&:value)
+
     pairs = ids.map { [it.created_at, it.sequence] }
     expect(pairs.uniq.size).to eq(ids.size)
   end

@@ -22,7 +22,8 @@ module IronLion
         return time if time.is_a?(Integer)
         return (time.to_time.to_r * 1000).floor if time.respond_to?(:to_time)
 
-        raise InvalidValueError, "#{name} must be a Time or Unix milliseconds, not #{time.inspect}"
+        raise InvalidValueError,
+              "#{name} must be a Time or Unix milliseconds, not #{time.inspect}"
       end
 
       def raw_value(field, generation)
@@ -44,7 +45,12 @@ module IronLion
 
       private
 
-      def utc_instant(milliseconds) = ::Time.at(Rational(milliseconds, 1000)).utc.strftime("%Y-%m-%d %H:%M:%S.%L UTC")
+      def utc_instant(milliseconds)
+        ::Time
+          .at(Rational(milliseconds, 1000))
+          .utc
+          .strftime("%Y-%m-%d %H:%M:%S.%L UTC")
+      end
 
       def parsed_epoch(name, epoch)
         # DateTime.parse can silently treat an unknown zone or an out-of-range
@@ -73,7 +79,8 @@ module IronLion
         else
           return (epoch.to_time.to_r * 1000).floor if epoch.respond_to?(:to_time)
 
-          raise ConfigurationError, "#{name} epoch: must be a Time, a Date, a date string or Unix milliseconds"
+          raise ConfigurationError,
+                "#{name} epoch: must be a Time, a Date, a date string or Unix milliseconds"
         end
       rescue ArgumentError
         raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"

@@ -30,9 +30,13 @@ RSpec.describe "IronLion compatibility vectors in Postgres", :postgres do
     it "encodes #{name} without invoking the public minting function" do
       db.exec(IronLion::Postgres::HELPERS)
       fields = vector.fetch(:format).fetch(:fields)
-      expressions = fields.each_with_index.map { |field, i| deterministic_encoder(field, "$#{i + 1}") }
+      expressions = fields.each_with_index.map do |field, i|
+        deterministic_encoder(field, "$#{i + 1}")
+      end
       inputs = fields.map { |field| sql_input(field, vector.fetch(:inputs)) }
-      expect(value("SELECT iron_lion_to_uuid(#{expressions.join(' || ')})", *inputs)).to eq(vector.fetch(:uuid))
+      uuid = value("SELECT iron_lion_to_uuid(#{expressions.join(' || ')})", *inputs)
+
+      expect(uuid).to eq(vector.fetch(:uuid))
     end
   end
 end

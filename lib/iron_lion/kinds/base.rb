@@ -20,7 +20,8 @@ module IronLion
       def self.bit_width(name, width)
         return width if width.is_a?(Integer) && width.between?(1, Layout::PAYLOAD_BITS)
 
-        raise ConfigurationError, "#{name} must be 1..#{Layout::PAYLOAD_BITS} bits, not #{width.inspect}"
+        raise ConfigurationError,
+              "#{name} must be 1..#{Layout::PAYLOAD_BITS} bits, not #{width.inspect}"
       end
 
       def self.validate_options!(name, options)
@@ -29,9 +30,11 @@ module IronLion
         return if unknown.empty?
 
         accepts = allowed.empty? ? "no options" : allowed.map { "#{it}:" }.join(", ")
-        message = "#{name} (#{self::SPEC_KIND}) does not understand #{unknown.map { "#{it}:" }.join(', ')}; " \
-                  "it accepts #{accepts}"
-        raise ConfigurationError, Suggestion.append(message, unknown, allowed, suffix: ":")
+        rejected = unknown.map { "#{it}:" }.join(", ")
+        message = "#{name} (#{self::SPEC_KIND}) does not understand " \
+                  "#{rejected}; it accepts #{accepts}"
+        raise ConfigurationError,
+              Suggestion.append(message, unknown, allowed, suffix: ":")
       end
 
       def initialize(_name); end
@@ -44,8 +47,14 @@ module IronLion
       def decode(raw) = raw
 
       # Field is a value object: its kind compares by configuration, not identity.
-      def ==(other) = other.instance_of?(self.class) && configuration == other.configuration
-      def eql?(other) = other.instance_of?(self.class) && configuration.eql?(other.configuration)
+      def ==(other)
+        other.instance_of?(self.class) && configuration == other.configuration
+      end
+
+      def eql?(other)
+        other.instance_of?(self.class) && configuration.eql?(other.configuration)
+      end
+
       def hash = [self.class, configuration].hash
 
       def clock_source? = false

@@ -52,12 +52,18 @@ module IronLion
     def fit!(field, value)
       return value if value.between?(0, field.max)
 
-      raise OverflowError, "#{field.name} #{value} does not fit in #{field.bits} bits (0..#{field.max})"
+      raise OverflowError,
+            "#{field.name} #{value} does not fit in #{field.bits} bits (0..#{field.max})"
     end
 
     def missing_message(field, record)
       name = field.name
-      record_hint = record.nil? ? "(no record was passed)" : field.behavior.record_hint(name, record)
+      record_hint = if record.nil?
+                      "(no record was passed)"
+                    else
+                      field.behavior.record_hint(name, record)
+                    end
+
       resolver_hint = field.behavior.resolver ? "(it returned nil)" : "(none configured)"
       <<~MESSAGE.chomp
         No value for #{name}. IronLion looked in:

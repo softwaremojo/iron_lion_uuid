@@ -55,9 +55,10 @@ module IronLion
     end
 
     def format
-      @format or raise NotConfiguredError,
-                       "IronLion has no format yet. Call IronLion.configure { ... } at boot " \
-                       "(in Rails: config/initializers/iron_lion.rb)."
+      @format or
+        raise NotConfiguredError,
+              "IronLion has no format yet. Call IronLion.configure { ... } at boot " \
+              "(in Rails: config/initializers/iron_lion.rb)."
     end
 
     def configured?

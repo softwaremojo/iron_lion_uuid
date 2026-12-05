@@ -25,10 +25,12 @@ module RuboCop
         # ParseError that would shadow IronLion's.
         CORE_EXCEPTIONS = %i[
           Exception ScriptError LoadError NotImplementedError SyntaxError
-          SecurityError SignalException Interrupt SystemExit SystemStackError NoMemoryError
+          SecurityError SignalException Interrupt SystemExit
+          SystemStackError NoMemoryError
           StandardError RuntimeError FrozenError ArgumentError UncaughtThrowError
           EncodingError FiberError IOError EOFError IndexError KeyError StopIteration
-          ClosedQueueError LocalJumpError NameError NoMethodError RangeError FloatDomainError
+          ClosedQueueError LocalJumpError NameError NoMethodError
+          RangeError FloatDomainError
           RegexpError SystemCallError ThreadError TypeError ZeroDivisionError
           NoMatchingPatternError NoMatchingPatternKeyError
         ].to_set.freeze
