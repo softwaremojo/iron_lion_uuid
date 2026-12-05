@@ -24,7 +24,7 @@ module IronLion
 
     def [](name) = format.read(@payload, name.to_sym)
 
-    def to_h = format.fields.to_h { [_1.name, self[_1.name]] }
+    def to_h = format.fields.to_h { [it.name, self[it.name]] }
 
     # The record this id belongs to, found through its model field:
     # IronLion.parse(uuid).record # => #<Order id: "01a1…">
@@ -51,7 +51,7 @@ module IronLion
     def hash = [Id, @uuid].hash
 
     def inspect
-      shown = format.fields.reject { _1.behavior.random_bits? }
+      shown = format.fields.reject { it.behavior.random_bits? }
       details = shown.map { |field| "#{field.name}=#{show(self[field.name])}" }
       "#<IronLion::Id #{self} #{details.join(' ')}>"
     end

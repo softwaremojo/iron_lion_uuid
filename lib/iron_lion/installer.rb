@@ -54,7 +54,7 @@ module IronLion
       key = connection.primary_key(table)
       return unless key.is_a?(String)
 
-      column = connection.columns(table).find { _1.name == key }
+      column = connection.columns(table).find { it.name == key }
       column if column&.sql_type == "uuid"
     end
 
@@ -97,7 +97,7 @@ module IronLion
 
     private
 
-    def model_field? = format.fields.any? { _1.behavior.model_number? }
+    def model_field? = format.fields.any? { it.behavior.model_number? }
 
     def models
       @models || ActiveRecord::Base.descendants

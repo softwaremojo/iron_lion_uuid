@@ -37,8 +37,8 @@ module IronLion
       declarations = declarations.dup
       check_unique!(declarations)
       check_time!(declarations)
-      declarations.unshift(implied_time) if declarations.none? { _1.behavior.clock_source? }
-      counters = declarations.select { _1.behavior.sequence_source? }
+      declarations.unshift(implied_time) if declarations.none? { it.behavior.clock_source? }
+      counters = declarations.select { it.behavior.sequence_source? }
 
       if counters.size > 1
         raise ConfigurationError, "a format has at most one counter; found #{counters.map(&:name).join(', ')}"
@@ -53,7 +53,7 @@ module IronLion
     end
 
     def check_time!(declarations)
-      times = declarations.select { _1.behavior.clock_source? }
+      times = declarations.select { it.behavior.clock_source? }
       raise ConfigurationError, "a format has one time field; found #{times.map(&:name).join(', ')}" if times.size > 1
       return if times.empty? || declarations.first.behavior.clock_source?
 
@@ -65,7 +65,7 @@ module IronLion
       spare = Layout::PAYLOAD_BITS - used
 
       if spare.negative?
-        breakdown = declarations.map { "#{_1.name} #{_1.bits}" }.join(" + ")
+        breakdown = declarations.map { "#{it.name} #{it.bits}" }.join(" + ")
         raise ConfigurationError,
               "#{breakdown} = #{used} bits, but a UUIDv8 holds #{Layout::PAYLOAD_BITS}; trim #{-spare}"
       end
@@ -75,7 +75,7 @@ module IronLion
       if declarations.last.behavior.random_bits?
         last = declarations.pop
         declarations << last.with(bits: last.bits + spare)
-      elsif declarations.any? { _1.name == :random }
+      elsif declarations.any? { it.name == :random }
         raise ConfigurationError, "#{spare} bits are spare; declare `random` last so it can absorb them"
       else
         declarations << implied_random(spare)
@@ -104,7 +104,7 @@ module IronLion
       return keywords.first if keywords.size <= 1
 
       raise ConfigurationError,
-            "#{name} declares #{keywords.map { "#{_1}:" }.join(' and ')}; give it exactly one kind"
+            "#{name} declares #{keywords.map { "#{it}:" }.join(' and ')}; give it exactly one kind"
     end
 
     # A declaration with no kind keyword may have a mistyped one (`bit: 20`).

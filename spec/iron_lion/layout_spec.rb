@@ -21,7 +21,7 @@ RSpec.describe IronLion::Layout do
 
   it "keeps the payload order, so ids sort like their payloads" do
     payloads = Array.new(200) { SecureRandom.random_number(1 << 122) }
-    expect(payloads.sort.map { described_class.to_uuid(_1) }).to eq(payloads.map { described_class.to_uuid(_1) }.sort)
+    expect(payloads.sort.map { described_class.to_uuid(it) }).to eq(payloads.map { described_class.to_uuid(it) }.sort)
   end
 
   it "puts the leading 48 payload bits in the first 12 hex digits" do
@@ -41,7 +41,7 @@ RSpec.describe IronLion::Layout do
 
     it "accepts the forms people paste" do
       [canonical, canonical.upcase, canonical.delete("-"), "{#{canonical}}", "urn:uuid:#{canonical}", " #{canonical}\n"]
-        .each { expect(described_class.from_string(_1)).to eq(value) }
+        .each { expect(described_class.from_string(it)).to eq(value) }
     end
 
     it "rejects anything else" do

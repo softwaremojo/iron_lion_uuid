@@ -18,7 +18,7 @@ RSpec.describe "Alphanumeric text fields" do
   end
 
   it "keeps leading zeros and lengths distinct" do
-    decoded = %w[abc 0abc 00abc].map { subdomain_for(subdomain: _1) }
+    decoded = %w[abc 0abc 00abc].map { subdomain_for(subdomain: it) }
     expect(decoded).to eq(%w[abc 0abc 00abc])
   end
 

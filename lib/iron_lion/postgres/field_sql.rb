@@ -78,7 +78,7 @@ module IronLion
           raise ConfigurationError, "#{field[:name]} (#{field[:kind]}) is missing :record_methods in format spec"
         end
 
-        methods.map { literal(_1) }.join(", ")
+        methods.map { literal(it) }.join(", ")
       end
 
       def sql_input(name) = "#{identifier(name)}, iron_lion_setting(#{literal(name)})"

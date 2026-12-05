@@ -67,8 +67,8 @@ module IronLion
     end
 
     def object_coordinates(object)
-      methods = COORDINATE_METHODS.find { |pair| pair.all? { object.respond_to?(_1) } } or return
-      position = methods.map { object.public_send(_1) }
+      methods = COORDINATE_METHODS.find { |pair| pair.all? { object.respond_to?(it) } } or return
+      position = methods.map { object.public_send(it) }
       position if position.all?(Numeric)
     end
 

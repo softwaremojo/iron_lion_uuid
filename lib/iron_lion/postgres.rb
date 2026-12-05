@@ -58,7 +58,7 @@ module IronLion
     end
 
     def uninstall_sql
-      drops = FUNCTIONS.map { "DROP FUNCTION IF EXISTS #{_1} CASCADE;" }
+      drops = FUNCTIONS.map { "DROP FUNCTION IF EXISTS #{it} CASCADE;" }
       "#{drops.join("\n")}\nDROP SEQUENCE IF EXISTS iron_lion_seq;\n"
     end
 
@@ -78,10 +78,10 @@ module IronLion
 
     private
 
-    def inputs = @spec[:fields].select { FieldSql.sql_type(_1) }
+    def inputs = @spec[:fields].select { FieldSql.sql_type(it) }
 
     def uuid_function
-      parameters = inputs.map { "#{identifier(_1[:name])} #{FieldSql.sql_type(_1)} DEFAULT NULL" }
+      parameters = inputs.map { "#{identifier(it[:name])} #{FieldSql.sql_type(it)} DEFAULT NULL" }
 
       <<~SQL.chomp
         CREATE FUNCTION iron_lion_uuid(
@@ -144,7 +144,7 @@ module IronLion
     end
 
     def resolve_model_id(model)
-      field = @spec[:fields].find { _1[:kind] == :model } or
+      field = @spec[:fields].find { it[:kind] == :model } or
         raise ConfigurationError, "this format has no model field, so trigger_sql takes no model:"
 
       return @format.model_id(model) if @format
@@ -180,7 +180,7 @@ module IronLion
         raise ConfigurationError, "format spec must include a non-empty :fields array"
       end
 
-      fields.map { normalize_field(_1) }
+      fields.map { normalize_field(it) }
     end
 
     def normalize_field(raw)

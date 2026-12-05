@@ -47,7 +47,7 @@ module IronLion
       return unless IronLion.configured?
 
       ::Rails.application.eager_load!
-      report = pool.with_connection { Installer.new(_1).call }
+      report = pool.with_connection { Installer.new(it).call }
       return if report.installed.empty? && report.skipped.empty?
 
       $stdout.puts("IronLion:\n#{report}") if ActiveRecord::Migration.verbose

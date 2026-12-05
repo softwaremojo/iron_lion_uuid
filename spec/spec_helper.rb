@@ -3,7 +3,7 @@
 require "iron_lion"
 require "tmpdir"
 
-Dir[File.join(__dir__, "support", "**", "*.rb")].each { require _1 }
+Dir[File.join(__dir__, "support", "**", "*.rb")].each { require it }
 
 # Classes the model field can resolve back to by name.
 module Fixtures
@@ -18,7 +18,7 @@ end
 
 module EnvHelpers
   def with_env(vars)
-    saved = vars.keys.to_h { [_1, ENV.fetch(_1, nil)] }
+    saved = vars.keys.to_h { [it, ENV.fetch(it, nil)] }
     vars.each { |key, value| ENV[key] = value }
     yield
   ensure
@@ -33,6 +33,6 @@ RSpec.configure do |config|
   config.after { IronLion.reset! }
   config.around do |example|
     # Keep the developer's real environment from leaking into resolution.
-    with_env(ENV.keys.grep(/\AIRON_LION_/).to_h { [_1, nil] }) { example.run }
+    with_env(ENV.keys.grep(/\AIRON_LION_/).to_h { [it, nil] }) { example.run }
   end
 end

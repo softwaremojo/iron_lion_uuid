@@ -28,8 +28,8 @@ module IronLion
         unknown = options.keys - allowed
         return if unknown.empty?
 
-        accepts = allowed.empty? ? "no options" : allowed.map { "#{_1}:" }.join(", ")
-        message = "#{name} (#{self::SPEC_KIND}) does not understand #{unknown.map { "#{_1}:" }.join(', ')}; " \
+        accepts = allowed.empty? ? "no options" : allowed.map { "#{it}:" }.join(", ")
+        message = "#{name} (#{self::SPEC_KIND}) does not understand #{unknown.map { "#{it}:" }.join(', ')}; " \
                   "it accepts #{accepts}"
         raise ConfigurationError, Suggestion.append(message, unknown, allowed, suffix: ":")
       end
