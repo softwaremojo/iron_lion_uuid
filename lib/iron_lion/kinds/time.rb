@@ -47,6 +47,9 @@ module IronLion
       def utc_instant(milliseconds) = ::Time.at(Rational(milliseconds, 1000)).utc.strftime("%Y-%m-%d %H:%M:%S.%L UTC")
 
       def parsed_epoch(name, epoch)
+        # DateTime.parse can silently treat an unknown zone or an out-of-range
+        # offset as UTC. Use Date._parse to validate the supplied offset before
+        # conversion, then check that DateTime.parse preserved it.
         parts = Date._parse(epoch)
         if parts.key?(:zone) && (parts[:offset].nil? || parts[:offset].abs >= 86_400)
           raise ConfigurationError, "#{name} epoch: #{epoch.inspect} is not a date"
