@@ -15,6 +15,17 @@ RSpec.describe IronLion::Id, "#record" do
     expect { id.record }.to raise_error(IronLion::Error, /no model field/)
   end
 
+  it "does not treat a text field named model as a model reference" do
+    text_format = IronLion.define { model chars: 4 }
+    uuid = text_format.generate(model: "ab12").to_s
+
+    expect(IronLion.parse(uuid, format: text_format).model).to eq("ab12")
+    expect { IronLion.find(uuid, format: text_format) }.to raise_error(
+      IronLion::Error,
+      "this format has no model field, so an id cannot say which record it names"
+    )
+  end
+
   it "explains when the model is not a loaded class" do
     id = format.generate(model: "Archived::Thing")
     expect { id.record }.to raise_error(
