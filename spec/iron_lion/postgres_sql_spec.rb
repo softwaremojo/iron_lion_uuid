@@ -103,11 +103,15 @@ RSpec.describe "Postgres SQL generation" do
   end
 
   describe "invalid specs" do
-    it "rejects an unsupported spec_version" do
-      bad = formats[:minimal].to_h.merge(spec_version: 2)
-
-      expect { IronLion::Postgres.new(bad) }
-        .to raise_error(IronLion::ConfigurationError, /spec_version/)
+    { spec_version: [2, 1.0], version: [7, "8"], payload_bits: [121, 122.0] }
+      .each do |key, invalid_values|
+      it "rejects a missing, wrong, or mistyped #{key}" do
+        spec = formats[:minimal].to_h
+        [spec.except(key), *invalid_values.map { spec.merge(key => it) }].each do |bad|
+          expect { IronLion::Postgres.new(bad) }
+            .to raise_error(IronLion::ConfigurationError, /\b#{key}\b/)
+        end
+      end
     end
 
     it "rejects a non-Hash, non-Format input" do
@@ -115,16 +119,19 @@ RSpec.describe "Postgres SQL generation" do
         .to raise_error(IronLion::ConfigurationError, /Format or format/)
     end
 
-    it "rejects an empty fields list" do
-      expect { IronLion::Postgres.new(spec_version: 1, fields: []) }
-        .to raise_error(IronLion::ConfigurationError, /non-empty :fields/)
+    it "rejects a missing, non-array, or empty fields list" do
+      spec = formats[:minimal].to_h
+      [spec.except(:fields), spec.merge(fields: {}), spec.merge(fields: [])].each do |bad|
+        expect { IronLion::Postgres.new(bad) }
+          .to raise_error(IronLion::ConfigurationError, /non-empty :fields/)
+      end
     end
 
     it "rejects an unknown field kind" do
-      field = { name: "x", kind: "bogus", bits: 8, offset: 0 }
-      bad = { spec_version: 1, fields: [field] }
+      spec = formats[:minimal].to_h
+      spec[:fields][0][:kind] = "bogus"
 
-      expect { IronLion::Postgres.new(bad) }
+      expect { IronLion::Postgres.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /unknown field kind/)
     end
   end

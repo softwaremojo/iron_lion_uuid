@@ -169,16 +169,23 @@ module IronLion
       end
 
       spec = raw.transform_keys(&:to_sym)
-      validate_spec_version!(spec)
+      validate_header!(spec)
       spec.merge(fields: normalize_fields(spec[:fields]))
     end
 
-    def validate_spec_version!(spec)
-      version = spec[:spec_version]
-      return if version == Format::SPEC_VERSION
+    def validate_header!(spec)
+      expected = {
+        spec_version: Format::SPEC_VERSION,
+        version: Layout::VERSION,
+        payload_bits: Layout::PAYLOAD_BITS
+      }
+      expected.each do |key, value|
+        actual = spec[key]
+        next if value.eql?(actual)
 
-      raise ConfigurationError,
-            "unsupported format spec_version #{version.inspect} (expected #{Format::SPEC_VERSION})"
+        raise ConfigurationError,
+              "format spec #{key} must be #{value}, got #{actual.inspect}"
+      end
     end
 
     def normalize_fields(fields)
