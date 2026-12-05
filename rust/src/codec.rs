@@ -5,11 +5,12 @@ use crate::{
     Error, Format, Uuid,
 };
 
-/// A fully resolved field value. Time is signed Unix milliseconds; other
-/// currently supported values are non-negative integers.
+/// A fully resolved field value. Time is signed Unix milliseconds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FieldValue {
     Integer(i128),
+    /// A string field value, including H3 indexes and geohashes.
+    Text(String),
 }
 
 const LOW_MASK: u128 = (1 << 62) - 1;
@@ -54,23 +55,25 @@ impl Format {
             )));
         }
         let payload = ((bits >> 80) << 74) | (((bits >> 64) & MID_MASK) << 62) | (bits & LOW_MASK);
-        Ok(self
-            .fields
+        self.fields
             .iter()
             .map(|field| {
                 let raw = (payload >> field.shift) as i128 & mask(field.bits);
-                (field.name.clone(), field.decode(raw))
+                Ok((field.name.clone(), field.decode(raw)?))
             })
-            .collect())
+            .collect()
     }
 }
 
 impl Field {
     fn encode(&self, value: &FieldValue) -> Result<u128, Error> {
-        let FieldValue::Integer(value) = *value;
         let epoch = match self.kind {
             Kind::Time { epoch_ms } => epoch_ms,
             Kind::Value | Kind::Counter | Kind::Random => 0,
+            Kind::Spatial(spatial) => return spatial.encode(&self.name, value),
+        };
+        let FieldValue::Integer(value) = *value else {
+            return Err(Error(format!("{}: expected an integer", self.name)));
         };
         let last = epoch + mask(self.bits);
         if !(epoch..=last).contains(&value) {
@@ -82,10 +85,11 @@ impl Field {
         Ok((value - epoch) as u128)
     }
 
-    fn decode(&self, raw: i128) -> FieldValue {
-        FieldValue::Integer(match self.kind {
+    fn decode(&self, raw: i128) -> Result<FieldValue, Error> {
+        Ok(FieldValue::Integer(match self.kind {
             Kind::Time { epoch_ms } => epoch_ms + raw,
             Kind::Value | Kind::Counter | Kind::Random => raw,
-        })
+            Kind::Spatial(spatial) => return spatial.decode(&self.name, raw as u128),
+        }))
     }
 }

@@ -2,6 +2,7 @@
 
 mod codec;
 mod format;
+mod spatial;
 
 pub use codec::FieldValue;
 pub use format::Format;

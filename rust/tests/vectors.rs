@@ -8,9 +8,17 @@ use serde_json::value::RawValue;
 struct Vector<'a> {
     #[serde(borrow)]
     format: &'a RawValue,
-    inputs: BTreeMap<String, i128>,
+    inputs: BTreeMap<String, Box<RawValue>>,
     uuid: String,
-    decoded: BTreeMap<String, i128>,
+    decoded: BTreeMap<String, Box<RawValue>>,
+}
+
+fn vector_value(raw: &RawValue) -> FieldValue {
+    if raw.get().starts_with('"') {
+        FieldValue::Text(serde_json::from_str(raw.get()).unwrap())
+    } else {
+        FieldValue::Integer(serde_json::from_str(raw.get()).unwrap())
+    }
 }
 
 #[test]
@@ -30,12 +38,12 @@ fn shared_vectors_match_uuid_bytes_and_decoded_values() {
         let inputs = vector
             .inputs
             .into_iter()
-            .map(|(name, value)| (name, FieldValue::Integer(value)))
+            .map(|(name, value)| (name, vector_value(&value)))
             .collect();
         let decoded = vector
             .decoded
             .into_iter()
-            .map(|(name, value)| (name, FieldValue::Integer(value)))
+            .map(|(name, value)| (name, vector_value(&value)))
             .collect();
         assert_eq!(
             format.encode(&inputs).unwrap().as_bytes(),

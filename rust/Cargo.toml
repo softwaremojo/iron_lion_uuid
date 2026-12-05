@@ -6,6 +6,7 @@ license = "MIT"
 description = "Explicit codec for time-sortable IronLion UUIDv8s"
 
 [dependencies]
+h3o = "0.11.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 uuid = "1"

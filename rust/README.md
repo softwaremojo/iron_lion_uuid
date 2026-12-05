@@ -2,8 +2,8 @@
 
 Load a v1 JSON layout at startup, either directly authored or exported in Ruby
 with `JSON.generate(format.to_h)`. No Ruby or database is needed to build or use
-this crate. This slice supports time, value, counter and random fields; it does
-not mint automatically. Ruby lookup metadata does not run in Rust.
+this crate. It supports time, value, counter, random, H3 and geohash fields.
+It does not mint automatically. Ruby lookup metadata does not run in Rust.
 
 ```rust
 use std::collections::BTreeMap;
@@ -31,6 +31,14 @@ Time inputs and decoded timestamps are **Unix milliseconds**, not offsets from
 `epoch_ms`. Supply all fields explicitly, including counter and random fields
 when present. The codec never reads the clock or draws randomness. The caller
 chooses the layout for decoding; UUIDs do not carry a layout identifier.
+
+H3 fields take an integer cell index or `FieldValue::Text` containing a hex
+cell index (optional `0x` prefix). The codec validates the cell using `h3o`,
+maps finer cells to the configured parent, and rejects coarser cells. Decode
+returns the canonical lowercase hex index. Geohash fields take a geohash
+string and decode to its lowercase prefix at the configured precision,
+preserving leading zeroes. Convert coordinates to an H3 cell or geohash
+before calling the explicit codec.
 
 ## Verification
 

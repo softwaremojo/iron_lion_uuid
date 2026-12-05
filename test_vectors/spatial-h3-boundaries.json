@@ -1,0 +1,13 @@
+{
+  "format": {
+    "spec_version": 1, "version": 8, "payload_bits": 122,
+    "fields": [
+      {"name": "created_at", "kind": "time", "bits": 63, "offset": 0, "epoch_ms": 0},
+      {"name": "cell", "kind": "h3", "bits": 7, "offset": 63, "resolution": 0},
+      {"name": "fine", "kind": "h3", "bits": 52, "offset": 70, "resolution": 15}
+    ]
+  },
+  "inputs": {"created_at": 4660, "cell": 617700169958293503, "fine": "8f1fb46622d8000"},
+  "uuid": "00000000-0000-8246-a141-fb46622d8000",
+  "decoded": {"created_at": 4660, "cell": "8029fffffffffff", "fine": "8f1fb46622d8000"}
+}

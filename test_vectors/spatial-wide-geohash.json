@@ -1,0 +1,12 @@
+{
+  "format": {
+    "spec_version": 1, "version": 8, "payload_bits": 122,
+    "fields": [
+      {"name": "created_at", "kind": "time", "bits": 2, "offset": 0, "epoch_ms": 0},
+      {"name": "spot", "kind": "geohash", "bits": 120, "offset": 2, "chars": 24}
+    ]
+  },
+  "inputs": {"created_at": 3, "spot": "zzzzzzzzzzzzzzzzzzzzzzzz"},
+  "uuid": "ffffffff-ffff-8fff-bfff-ffffffffffff",
+  "decoded": {"created_at": 3, "spot": "zzzzzzzzzzzzzzzzzzzzzzzz"}
+}

@@ -16,15 +16,28 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     when "time" then { time: bits, epoch: field.fetch(:epoch_ms) }
     when "counter" then { counter: bits }
     when "random" then { random: bits }
-    when "value"
-      # Mirror the exported marker without consulting the resolver.
-      { bits: }.tap { |options| options[:from] = -> { raise "explicit input should win" } if field[:from] }
+    when "h3" then { h3: field.fetch(:resolution) }
+    when "geohash" then { geohash: field.fetch(:chars) }
+    when "value" then value_options(field, bits)
     else raise "no Ruby vector declaration for #{field.fetch(:kind)}"
     end
   end
 
+  def value_options(field, bits)
+    # Mirror the exported marker without consulting the resolver.
+    { bits: }.tap { |options| options[:from] = -> { raise "explicit input should win" } if field[:from] }
+  end
+
   def entropy_fields(format)
     %i[counter random].flat_map { |kind| format.fields.select { |field| field.kind == kind } }
+  end
+
+  def decoded_value(value)
+    case value
+    when Time then (value.to_r * 1000).to_i
+    when IronLion::Location then value.geohash
+    else value
+    end
   end
 
   def encode(format, inputs)
@@ -40,6 +53,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     format.generate(**inputs.except(*draws.map(&:name))).tap { expect(pending).to be_empty }
   end
 
+  export_cases = %w[counter-gap-export spatial-normalized]
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name}" do
       format = build_format(vector.fetch(:format))
@@ -49,11 +63,11 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
     it "decodes #{name}" do
       format = build_format(vector.fetch(:format))
       id = format.parse(vector.fetch(:uuid))
-      decoded = id.to_h.transform_values { |value| value.is_a?(Time) ? (value.to_r * 1000).to_i : value }
+      decoded = id.to_h.transform_values { |value| decoded_value(value) }
       expect(decoded).to eq(vector.fetch(:decoded))
     end
 
-    next unless name == "counter-gap-export"
+    next unless export_cases.include?(name)
 
     it "matches the Ruby-exported JSON for #{name}" do
       spec = vector.fetch(:format)

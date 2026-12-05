@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
+use crate::spatial::Spatial;
 use crate::Error;
 
 pub(crate) const PAYLOAD_BITS: u8 = 122;
@@ -28,6 +29,7 @@ pub(crate) enum Kind {
     Value,
     Counter,
     Random,
+    Spatial(Spatial),
 }
 
 #[derive(Deserialize)]
@@ -46,6 +48,8 @@ struct FieldSpec {
     bits: u8,
     offset: u8,
     epoch_ms: Option<i128>,
+    resolution: Option<u8>,
+    chars: Option<u8>,
 }
 
 impl Format {
@@ -126,6 +130,8 @@ impl Format {
                     Kind::Counter
                 }
                 "random" => Kind::Random,
+                "h3" => Kind::Spatial(Spatial::h3(name, spec.bits, spec.resolution)?),
+                "geohash" => Kind::Spatial(Spatial::geohash(name, spec.bits, spec.chars)?),
                 kind => return Err(Error(format!("{name}: unsupported field kind {kind:?}"))),
             };
             fields.push(Field {
