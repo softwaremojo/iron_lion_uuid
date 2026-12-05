@@ -214,6 +214,21 @@ SELECT iron_lion_uuid(tenant => 7, model => 3, subdomain => 'acme');
 installed functions and `iron_lion_seq`. Requires PostgreSQL 13+ (for
 `gen_random_uuid()`).
 
+## Deterministic encoding
+
+Use `Format#encode` to pack fully resolved field values into an `IronLion::Id`
+without minting an ID. Supply every field, including the timestamp, counter,
+and any implicit trailing `random` field. Pass model numbers, not model
+classes or names. Encoding does not read the clock or the environment, draw
+random bits, or call `from:` resolvers.
+
+```ruby
+format = IronLion.define { sequence counter: 12 }
+id = format.encode(created_at: 1_700_000_000_000, sequence: 3, random: 0)
+```
+
+For new IDs, use `generate`, which chooses counter and random values itself.
+
 ## Format spec
 
 `Format#to_h` returns a versioned, JSON-serialisable description of the format

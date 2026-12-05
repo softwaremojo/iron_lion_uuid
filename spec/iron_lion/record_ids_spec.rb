@@ -55,9 +55,9 @@ RSpec.describe IronLion::RecordIds, :active_record do
     end
 
     it "leaves tables that aren't IronLion tables to their default" do
-      allow(IronLion).to receive(:generate).and_call_original
-      Shop::Payment.create!(tenant_id: 1)
-      expect(IronLion).not_to have_received(:generate)
+      payment = Shop::Payment.create!(tenant_id: 1)
+      expect { IronLion.parse(payment.id) }
+        .to raise_error(IronLion::ParseError, /not a UUIDv8/)
     end
 
     it "says so in the install report" do
@@ -66,15 +66,19 @@ RSpec.describe IronLion::RecordIds, :active_record do
   end
 
   describe "when the format has no from: fields" do
-    before do
-      configure
-      allow(IronLion).to receive(:generate).and_call_original
-    end
+    before { configure }
 
     it "leaves the id to the database" do
       order = Shop::Order.create!(tenant_id: 4)
-      expect(IronLion).not_to have_received(:generate)
       expect(IronLion.parse(order.id).tenant).to eq(4)
+    end
+
+    it "cannot create a record without the database trigger" do
+      IronLion::Installer.new(connection).uninstall
+      reset_schema_cache(Shop::Order)
+
+      expect { Shop::Order.create!(tenant_id: 4) }
+        .to raise_error(ActiveRecord::NotNullViolation)
     end
   end
 
