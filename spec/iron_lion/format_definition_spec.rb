@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require "open3"
 require "rbconfig"
 
@@ -107,8 +108,58 @@ RSpec.describe "Defining a format" do
 
   it "describes itself as data for other back ends" do
     spec = IronLion.define { node bits: 10 }.to_h
-    expect(spec).to include(version: 8, payload_bits: 122)
+    expect(spec).to include(spec_version: 1, version: 8, payload_bits: 122)
     expect(spec[:fields].first).to eq(name: :created_at, kind: :time, bits: 48, offset: 0, epoch_ms: 0)
+  end
+
+  describe "#to_h back-end contract" do
+    let(:contract_fields) do
+      table = IronLion::ModelTable.new("config/iron_lion.yml")
+      format = IronLion.define do
+        created_at time: 44, epoch: "2026-01-01"
+        tenant     bits: 12, from: -> { 7 }
+        model      bits: 8, table: table
+        subdomain  chars: 3
+        cell       h3: 2
+        spot       geohash: 4
+        sequence   bits: 8
+      end
+      format.to_h[:fields].to_h { [_1[:name], _1] }
+    end
+
+    it "serialises value, model, counter, and random fields with lookup methods and from: markers" do
+      expect(contract_fields[:tenant]).to eq(
+        name: :tenant, kind: :value, bits: 12, offset: 44,
+        record_methods: %w[iron_lion_tenant tenant_id tenant], from: true
+      )
+      expect(contract_fields[:model]).to eq(
+        name: :model, kind: :model, bits: 8, offset: 56, table_path: "config/iron_lion.yml",
+        record_methods: %w[iron_lion_model]
+      )
+      expect(contract_fields[:sequence]).to eq(name: :sequence, kind: :counter, bits: 8, offset: 113)
+      expect(contract_fields[:random]).to eq(name: :random, kind: :random, bits: 1, offset: 121)
+    end
+
+    it "serialises text, h3, and geohash fields with their precision and lookup methods" do
+      expect(contract_fields[:subdomain]).to include(
+        kind: :text, chars: 3, record_methods: %w[iron_lion_subdomain subdomain_id subdomain]
+      )
+      expect(contract_fields[:cell]).to include(kind: :h3, resolution: 2, record_methods: %w[iron_lion_cell cell])
+      expect(contract_fields[:spot]).to include(
+        kind: :geohash, chars: 4, record_methods: %w[iron_lion_spot spot],
+        coordinate_methods: [%w[latitude longitude], %w[lat lng], %w[lat lon]]
+      )
+    end
+
+    it "excludes model table contents and omits table_path for in-memory tables" do
+      table = IronLion::ModelTable.new
+      table.id_for("Order")
+      format = IronLion.define { model bits: 8, table: table }
+
+      model_spec = format.to_h[:fields].find { _1[:name] == :model }
+      expect(model_spec).not_to have_key(:table_path)
+      expect(JSON.generate(format.to_h)).not_to include("Order")
+    end
   end
 
   describe "mistakes" do

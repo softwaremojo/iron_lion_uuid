@@ -7,6 +7,8 @@ module IronLion
   # Every format leads with a time field, so ids always sort by creation.
   # Bits left over after the declared fields become a trailing `random`.
   class Format
+    SPEC_VERSION = 1
+
     Generation = Data.define(:record, :values, :millisecond, :sequence)
     private_constant :Generation
 
@@ -74,9 +76,18 @@ module IronLion
       field.behavior.decode(field.extract(payload))
     end
 
+    # Resolves a model class, name, or number through this format's model field.
+    def model_id(model)
+      field = @fields.find { _1.behavior.model_number? } or
+        raise ConfigurationError, "this format has no model field"
+
+      field.behavior.encode(field, model)
+    end
+
     # The language-neutral description other back ends (SQL, Rust) consume.
     def to_h
       {
+        spec_version: SPEC_VERSION,
         version: 8,
         payload_bits: Layout::PAYLOAD_BITS,
         fields: @fields.map(&:to_h)

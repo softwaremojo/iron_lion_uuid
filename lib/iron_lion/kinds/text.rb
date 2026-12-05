@@ -21,10 +21,6 @@ module IronLion
         raise InvalidValueError, "#{field.name} #{value.inspect} #{e.message}"
       end
 
-      def sql_encode(field, **)
-        "iron_lion_text_bits(coalesce(#{sql_input(field.name)}), #{chars}, #{field.bits}, #{literal(field.name)})"
-      end
-
       private
 
       def chars = @precision

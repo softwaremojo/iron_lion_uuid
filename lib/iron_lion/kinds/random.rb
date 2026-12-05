@@ -10,10 +10,6 @@ module IronLion
 
       def random_bits? = true
 
-      def sql_encode(field, random_offset:, **)
-        "substring(_random FROM #{random_offset} FOR #{field.bits})"
-      end
-
       private
 
       def generate_bits(field, _generation) = SecureRandom.random_number(field.max + 1)

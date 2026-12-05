@@ -2,11 +2,11 @@
 
 module IronLion
   module Kinds
-    # The built-in model field shares numeric SQL encoding with a value field.
-    # Keep its legacy :value serialization until the backend contract changes.
+    # The built-in model field: numbers model classes via a ModelTable.
     class Model < Value
       KEYWORD = nil
       BUILT_IN_NAME = :model
+      SPEC_KIND = :model
       OPTIONS = %i[from table].freeze
 
       attr_reader :table
@@ -17,6 +17,7 @@ module IronLion
       end
 
       def model_number? = true
+      def spec_options = table.path ? { table_path: table.path } : {}
       def record_methods(name) = ["iron_lion_#{name}"]
       def record_fallback(record) = record.class
       def decode(raw) = table.model_for(raw)
@@ -28,11 +29,6 @@ module IronLion
         when String, Symbol then table.id_for(value.to_s, capacity: field.max)
         else encode(field, value.class)
         end
-      end
-
-      def sql_row(field)
-        # The row's own model number wins over the table's, as in Ruby.
-        "coalesce(iron_lion_row_model(_row, #{sql_columns(field.name)}), nullif(TG_ARGV[1], '')::numeric)"
       end
 
       protected

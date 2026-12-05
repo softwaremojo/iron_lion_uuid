@@ -2,7 +2,7 @@
 
 module IronLion
   # Generates the SQL that lets Postgres mint the same ids as Ruby, from the
-  # same format.
+  # same format (or its Format#to_h spec hash).
   #
   #   postgres = IronLion::Postgres.new(IronLion.format)
   #   execute postgres.install_sql                  # functions + iron_lion_seq
@@ -33,10 +33,16 @@ module IronLion
       iron_lion_row_model
     ].freeze
 
-    attr_reader :format
+    attr_reader :format, :spec
 
     def initialize(format = IronLion.format)
-      @format = format
+      if format.is_a?(Format)
+        @format = format
+        @spec = normalize_spec(format.to_h)
+      else
+        @format = nil
+        @spec = normalize_spec(format)
+      end
     end
 
     # Everything a database needs, safe to run again after the format changes.
@@ -72,10 +78,10 @@ module IronLion
 
     private
 
-    def inputs = format.fields.select { _1.behavior.sql_type }
+    def inputs = @spec[:fields].select { FieldSql.sql_type(_1) }
 
     def uuid_function
-      parameters = inputs.map { "#{identifier(_1.name)} #{_1.behavior.sql_type} DEFAULT NULL" }
+      parameters = inputs.map { "#{identifier(_1[:name])} #{FieldSql.sql_type(_1)} DEFAULT NULL" }
 
       <<~SQL.chomp
         CREATE FUNCTION iron_lion_uuid(
@@ -95,8 +101,8 @@ module IronLion
 
     def trigger_function
       arguments = inputs.filter_map do |field|
-        value = field.behavior.sql_row(field) or next
-        "#{identifier(field.name)} => #{value}"
+        value = FieldSql.row_expression(field) or next
+        "#{identifier(field[:name])} => #{value}"
       end
 
       <<~SQL.chomp
@@ -121,10 +127,10 @@ module IronLion
     # Random fields take consecutive runs of bits from the same random pool.
     def expressions
       pool = 1
-      time_name = format.fields.first.name
-      format.fields.map do |field|
-        expression = field.behavior.sql_encode(field, time_name:, random_offset: pool)
-        pool += field.bits if field.behavior.random_bits?
+      time_name = @spec[:fields].first[:name]
+      @spec[:fields].map do |field|
+        expression = FieldSql.encode_expression(field, time_name:, random_offset: pool)
+        pool += field[:bits] if field[:kind] == :random
         expression
       end
     end
@@ -133,12 +139,60 @@ module IronLion
       case model
       when nil then nil
       when Integer then model
-      else
-        field = format.fields.find { _1.behavior.model_number? } or
-          raise ConfigurationError, "this format has no model field, so trigger_sql takes no model:"
-
-        field.behavior.encode(field, model)
+      else resolve_model_id(model)
       end
+    end
+
+    def resolve_model_id(model)
+      field = @spec[:fields].find { _1[:kind] == :model } or
+        raise ConfigurationError, "this format has no model field, so trigger_sql takes no model:"
+
+      return @format.model_id(model) if @format
+
+      path = field[:table_path] or
+        raise ConfigurationError,
+              "trigger_sql needs a numeric model id when initialized from a spec without table_path"
+
+      name = model.is_a?(Module) ? model.name : model.to_s
+      ModelTable.new(path, assign: ModelTable.default_assign).id_for(name, capacity: (1 << field[:bits]) - 1)
+    end
+
+    def normalize_spec(raw)
+      unless raw.is_a?(Hash)
+        raise ConfigurationError, "expected an IronLion::Format or format spec Hash, not #{raw.class}"
+      end
+
+      spec = raw.transform_keys(&:to_sym)
+      validate_spec_version!(spec)
+      spec.merge(fields: normalize_fields(spec[:fields]))
+    end
+
+    def validate_spec_version!(spec)
+      version = spec[:spec_version]
+      return if version == Format::SPEC_VERSION
+
+      raise ConfigurationError,
+            "unsupported format spec_version #{version.inspect} (expected #{Format::SPEC_VERSION})"
+    end
+
+    def normalize_fields(fields)
+      unless fields.is_a?(Array) && !fields.empty?
+        raise ConfigurationError, "format spec must include a non-empty :fields array"
+      end
+
+      fields.map { normalize_field(_1) }
+    end
+
+    def normalize_field(raw)
+      raise ConfigurationError, "each field in format spec must be a Hash" unless raw.is_a?(Hash)
+
+      field = raw.transform_keys(&:to_sym)
+      kind = field[:kind]&.to_sym
+      unless FieldSql::KNOWN_KINDS.include?(kind)
+        raise ConfigurationError, "unknown field kind #{field[:kind].inspect} in format spec"
+      end
+
+      field.merge(name: field[:name].to_s, kind: kind)
     end
   end
 end

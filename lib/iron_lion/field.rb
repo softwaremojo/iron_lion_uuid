@@ -17,6 +17,6 @@ module IronLion
     # The width as it was declared, e.g. "bits: 20", "chars: 6", "h3: 9".
     def declared_width = behavior.declared_width(bits)
 
-    def to_h = { name:, kind:, bits:, offset:, **behavior.spec_options }
+    def to_h = { name:, kind:, bits:, offset:, **behavior.spec_attributes(name) }
   end
 end

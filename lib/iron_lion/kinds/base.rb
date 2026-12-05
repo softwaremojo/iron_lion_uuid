@@ -4,8 +4,6 @@ module IronLion
   module Kinds
     # Defaults for bit-sized fields and the roles used to lay out a format.
     class Base
-      include SqlLiterals
-
       KEYWORD = nil
       BUILT_IN_NAME = nil
       DEFAULT_WIDTH = nil
@@ -41,6 +39,7 @@ module IronLion
       def declared_width(bits) = "bits: #{bits}"
       def spec_kind = self.class::SPEC_KIND
       def spec_options = {}
+      def spec_attributes(_name) = spec_options
       def resolver = nil
       def decode(raw) = raw
 
@@ -53,7 +52,6 @@ module IronLion
       def sequence_source? = false
       def random_bits? = false
       def model_number? = false
-      def sql_type = nil
 
       protected
 

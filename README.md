@@ -257,6 +257,35 @@ SELECT iron_lion_uuid(tenant => 7, model => 3, subdomain => 'acme');
 `uninstall_sql` removes everything. Postgres 13 or later is required for
 `gen_random_uuid()`. Other databases use Ruby generation.
 
+## Format spec
+
+`Format#to_h` returns a JSON-serialisable description of the format for other
+back ends (such as `IronLion::Postgres` or a future Rust crate):
+
+```json
+{
+  "spec_version": 1,
+  "version": 8,
+  "payload_bits": 122,
+  "fields": [
+    { "name": "created_at", "kind": "time", "bits": 48, "offset": 0, "epoch_ms": 0 },
+    { "name": "tenant", "kind": "value", "bits": 20, "offset": 48,
+      "record_methods": ["iron_lion_tenant", "tenant_id", "tenant"], "from": true },
+    { "name": "model", "kind": "model", "bits": 10, "offset": 68,
+      "table_path": "config/iron_lion.yml", "record_methods": ["iron_lion_model"] },
+    { "name": "sequence", "kind": "counter", "bits": 12, "offset": 78 },
+    { "name": "random", "kind": "random", "bits": 32, "offset": 90 }
+  ]
+}
+```
+
+- Top-level keys: `spec_version` (`1`), `version` (`8`), `payload_bits` (`122`), and `fields` in bit order.
+- Every field has `name`, `kind` (`time`, `value`, `model`, `text`, `h3`, `geohash`, `counter`, `random`), `bits`, and `offset`.
+- Kind-specific keys: `epoch_ms` (`time`), `chars` (`text`, `geohash`), `resolution` (`h3`), `coordinate_methods` (`geohash`), and `table_path` (`model`, when file-backed; table contents are never included).
+- Resolved fields include `record_methods` in lookup order, and `from: true` when a Ruby-only `from:` resolver is attached.
+
+`IronLion::Postgres.new` accepts either a `Format` or this hash (with symbol or string keys).
+
 ## Guarantees
 
 - Valid RFC 9562 UUIDv8: 122 payload bits laid out around the version and
