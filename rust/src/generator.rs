@@ -4,7 +4,10 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use crate::{format::Kind, Error, FieldValue, Format, Uuid};
+use crate::{
+    format::{mask, Kind},
+    Error, FieldValue, Format, Uuid,
+};
 
 /// A single minting sequence. Share this instance by reference or with `Arc`.
 #[derive(Debug)]
@@ -40,7 +43,16 @@ impl Generator {
             .lock()
             .map_err(|_| Error("generator state lock is poisoned".into()))?;
         let (timestamp, sequence) = match *last {
-            Some((timestamp, sequence)) if timestamp == wall_ms => (timestamp, sequence + 1),
+            Some((timestamp, sequence)) if wall_ms <= timestamp => {
+                if sequence < mask(self.format.fields[self.counter_index].bits) {
+                    (timestamp, sequence + 1)
+                } else {
+                    let next = timestamp.checked_add(1).ok_or_else(|| {
+                        Error("logical timestamp is outside the representable range".into())
+                    })?;
+                    (next, 0)
+                }
+            }
             _ => (wall_ms, 0),
         };
         let mut resolved = values.clone();
@@ -64,3 +76,6 @@ fn unix_millis(time: SystemTime) -> i128 {
         Err(error) => -(error.duration().as_nanos().div_ceil(1_000_000) as i128),
     }
 }
+
+#[cfg(test)]
+mod tests;
