@@ -88,6 +88,12 @@ exhausted. Decoded timestamps can lead wall time; do not use them as authoritati
 event times. There is no uniqueness guarantee across generators, processes, or
 restarts.
 
+## Bevy benchmark
+
+The [headless spawn-burst benchmark](benchmarks/bevy-spawn/README.md) measures
+single-ID minting with one shared generator. It has its own Cargo manifest and
+lockfile, so building the core crate does not pull in Bevy.
+
 ## Verification
 
 From the repository root:
