@@ -1,0 +1,49 @@
+# IronLion Rust codec
+
+Load a v1 JSON layout at startup, either directly authored or exported in Ruby
+with `JSON.generate(format.to_h)`. No Ruby or database is needed to build or use
+this crate. This slice supports time, value, counter and random fields; it does
+not mint automatically. Ruby lookup metadata does not run in Rust.
+
+```rust
+use std::collections::BTreeMap;
+use iron_lion_uuid::{FieldValue::Integer, Format};
+
+let format = Format::from_json(r#"{
+  "spec_version": 1, "version": 8, "payload_bits": 122,
+  "fields": [
+    {"name":"created_at","kind":"time","bits":48,"offset":0,"epoch_ms":0},
+    {"name":"tenant","kind":"value","bits":20,"offset":48},
+    {"name":"random","kind":"random","bits":54,"offset":68}
+  ]
+}"#)?;
+let fields = BTreeMap::from([
+    ("created_at".into(), Integer(1_767_225_600_000)),
+    ("tenant".into(), Integer(7)),
+    ("random".into(), Integer(42)),
+]);
+let uuid = format.encode(&fields)?;
+assert_eq!(format.decode(uuid)?, fields);
+# Ok::<(), iron_lion_uuid::Error>(())
+```
+
+Time inputs and decoded timestamps are **Unix milliseconds**, not offsets from
+`epoch_ms`. Supply all fields explicitly, including counter and random fields
+when present. The codec never reads the clock or draws randomness. The caller
+chooses the layout for decoding; UUIDs do not carry a layout identifier.
+
+## Verification
+
+From the repository root:
+
+```sh
+cargo fmt --manifest-path rust/Cargo.toml --check
+cargo test --locked --manifest-path rust/Cargo.toml
+
+createdb iron_lion_test  # once, against a local PostgreSQL server
+IRON_LION_TEST_DATABASE_URL=postgres:///iron_lion_test IRON_LION_REQUIRE_DATABASE=1 \
+  bundle exec rspec spec/iron_lion/compatibility_vectors_spec.rb spec/iron_lion/postgres_vectors_spec.rb
+```
+
+The two Ruby specs run as part of `bundle exec rake`. CI requires a working
+PostgreSQL connection and runs the Rust suite as a separate job.

@@ -1,0 +1,23 @@
+{
+  "format": {
+    "spec_version": 1,
+    "version": 8,
+    "payload_bits": 122,
+    "fields": [
+      {
+        "name": "stamp",
+        "kind": "time",
+        "bits": 122,
+        "offset": 0,
+        "epoch_ms": -1
+      }
+    ]
+  },
+  "inputs": {
+    "stamp": 5316911983139663491615228241121378302
+  },
+  "uuid": "ffffffff-ffff-8fff-bfff-ffffffffffff",
+  "decoded": {
+    "stamp": 5316911983139663491615228241121378302
+  }
+}
