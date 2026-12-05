@@ -134,5 +134,89 @@ RSpec.describe "Postgres SQL generation" do
       expect { IronLion::Postgres.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /unknown field kind/)
     end
+
+    it "rejects non-hash field entries and non-string or non-symbol keys" do
+      spec = formats[:minimal].to_h
+
+      expect { IronLion::Postgres.new(spec.merge(fields: [nil])) }
+        .to raise_error(IronLion::ConfigurationError, /field.*Hash/)
+      expect { IronLion::Postgres.new(spec.merge(1 => :bad)) }
+        .to raise_error(IronLion::ConfigurationError, /format spec key/)
+
+      spec[:fields][0][1] = :bad
+      expect { IronLion::Postgres.new(spec) }
+        .to raise_error(IronLion::ConfigurationError, /field 1 key/)
+    end
+
+    it "rejects missing, malformed, and duplicate field names" do
+      spec = formats[:minimal].to_h
+      field = spec[:fields][1]
+      field.delete(:name)
+      expect { IronLion::Postgres.new(spec) }
+        .to raise_error(IronLion::ConfigurationError, /field 2.*name/)
+
+      [42, "Uppercase", "bad-name", "", :created_at, "created_at"].each do |name|
+        field[:name] = name
+        expect { IronLion::Postgres.new(spec) }
+          .to raise_error(IronLion::ConfigurationError, /field.*(?:name|created_at)/)
+      end
+    end
+
+    it "rejects missing and mistyped field kinds as configuration errors" do
+      spec = formats[:minimal].to_h
+      [nil, 5, false].each do |kind|
+        spec[:fields][1][:kind] = kind
+        expect { IronLion::Postgres.new(spec) }
+          .to raise_error(IronLion::ConfigurationError, /tenant.*kind/)
+      end
+    end
+
+    it "rejects missing, non-integer, and out-of-range field widths" do
+      spec = formats[:minimal].to_h
+      [nil, "20", 20.0, 0, -1, 123].each do |bits|
+        spec[:fields][1][:bits] = bits
+        expect { IronLion::Postgres.new(spec) }
+          .to raise_error(IronLion::ConfigurationError, /tenant.*bits/)
+      end
+    end
+
+    it "rejects missing, non-integer, negative, gapped, and overlapping offsets" do
+      spec = formats[:minimal].to_h
+      [nil, "48", 48.0, -1, 49, 47, 122].each do |offset|
+        spec[:fields][1][:offset] = offset
+        expect { IronLion::Postgres.new(spec) }
+          .to raise_error(IronLion::ConfigurationError, /tenant.*offset/)
+      end
+    end
+
+    it "rejects a contiguous layout that underfills or overflows the payload" do
+      spec = formats[:minimal].to_h
+      [53, 55].each do |bits|
+        spec[:fields].last[:bits] = bits
+        expect { IronLion::Postgres.new(spec) }
+          .to raise_error(IronLion::ConfigurationError, /122 bits/)
+      end
+    end
+
+    it "requires exactly one time field, in the lead" do
+      spec = formats[:minimal].to_h
+      time, tenant, = spec[:fields]
+      tenant[:kind] = :time
+      tenant[:epoch_ms] = 0
+      expect { IronLion::Postgres.new(spec) }
+        .to raise_error(IronLion::ConfigurationError, /time field/)
+
+      time[:kind] = :value
+      time.delete(:epoch_ms)
+      expect { IronLion::Postgres.new(spec) }
+        .to raise_error(IronLion::ConfigurationError, /leading time field/)
+    end
+
+    it "rejects a second counter field" do
+      spec = formats[:standard].to_h
+      spec[:fields].last[:kind] = :counter
+      expect { IronLion::Postgres.new(spec) }
+        .to raise_error(IronLion::ConfigurationError, /counter/)
+    end
   end
 end

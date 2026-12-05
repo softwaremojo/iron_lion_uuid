@@ -1,0 +1,119 @@
+# frozen_string_literal: true
+
+module IronLion
+  class Postgres
+    # Validates the v1 wire layout separately from SQL lookup metadata.
+    module LayoutSpec
+      module_function
+
+      def load(raw)
+        unless raw.is_a?(Hash)
+          raise ConfigurationError,
+                "expected an IronLion::Format or format spec Hash, not #{raw.class}"
+        end
+
+        spec = symbolize_keys(raw, "format spec")
+        validate_header!(spec)
+        fields = normalize_fields(spec[:fields])
+        validate_layout!(fields)
+        spec.merge(fields: fields)
+      end
+
+      def validate_header!(spec)
+        expected = {
+          spec_version: Format::SPEC_VERSION,
+          version: Layout::VERSION,
+          payload_bits: Layout::PAYLOAD_BITS
+        }
+        expected.each do |key, value|
+          actual = spec[key]
+          next if value.eql?(actual)
+
+          raise ConfigurationError,
+                "format spec #{key} must be #{value}, got #{actual.inspect}"
+        end
+      end
+
+      def normalize_fields(fields)
+        unless fields.is_a?(Array) && !fields.empty?
+          raise ConfigurationError, "format spec must include a non-empty :fields array"
+        end
+
+        fields.each_with_index.map { |field, index| normalize_field(field, index + 1) }
+      end
+
+      def normalize_field(raw, position)
+        label = "field #{position}"
+        raise ConfigurationError, "#{label} in format spec must be a Hash" unless raw.is_a?(Hash)
+
+        field = symbolize_keys(raw, label)
+        name = field_name(field[:name], label)
+        kind = field_kind(field[:kind], name)
+        field.merge(name: name, kind: kind)
+      end
+
+      def symbolize_keys(hash, label)
+        hash.transform_keys do |key|
+          next key if key.is_a?(Symbol)
+          next key.to_sym if key.is_a?(String) && key.valid_encoding?
+
+          raise ConfigurationError, "#{label} key must be a String or Symbol, got #{key.inspect}"
+        end
+      end
+
+      def field_name(value, label)
+        name = value.to_s if value.is_a?(String) || value.is_a?(Symbol)
+        return name if name&.ascii_only? && Declaration::NAME.match?(name)
+
+        raise ConfigurationError, "#{label} has invalid name #{value.inspect} (use snake_case)"
+      end
+
+      def field_kind(value, name)
+        value = value.to_sym if value.is_a?(String) && value.ascii_only?
+        return value if FieldSql::KNOWN_KINDS.include?(value)
+
+        raise ConfigurationError, "field #{name}: unknown field kind #{value.inspect}"
+      end
+
+      def validate_layout!(fields)
+        validate_field_order!(fields)
+        offset = 0
+        fields.each do |field|
+          validate_position!(field, offset)
+          offset += field[:bits]
+        end
+        return if offset == Layout::PAYLOAD_BITS
+
+        raise ConfigurationError,
+              "format layout must fill #{Layout::PAYLOAD_BITS} bits, got #{offset}"
+      end
+
+      def validate_field_order!(fields)
+        unless fields.first[:kind] == :time && fields.one? { it[:kind] == :time }
+          raise ConfigurationError, "format must have exactly one leading time field"
+        end
+        if fields.count { it[:kind] == :counter } > 1
+          raise ConfigurationError, "format accepts at most one counter field"
+        end
+
+        duplicates = fields.map { it[:name] }.tally.select { |_name, count| count > 1 }
+        return if duplicates.empty?
+
+        raise ConfigurationError, "duplicate field names: #{duplicates.keys.join(', ')}"
+      end
+
+      def validate_position!(field, offset)
+        name, bits, actual = field.values_at(:name, :bits, :offset)
+        unless bits.is_a?(Integer) && bits.between?(1, Layout::PAYLOAD_BITS)
+          raise ConfigurationError,
+                "field #{name}: bits must be in 1..#{Layout::PAYLOAD_BITS}, got #{bits.inspect}"
+        end
+        return if offset.eql?(actual)
+
+        raise ConfigurationError,
+              "field #{name}: offset must be #{offset}, got #{actual.inspect}"
+      end
+    end
+    private_constant :LayoutSpec
+  end
+end

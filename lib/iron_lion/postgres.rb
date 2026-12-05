@@ -39,10 +39,10 @@ module IronLion
     def initialize(format = IronLion.format)
       if format.is_a?(Format)
         @format = format
-        @spec = normalize_spec(format.to_h)
+        @spec = LayoutSpec.load(format.to_h)
       else
         @format = nil
-        @spec = normalize_spec(format)
+        @spec = LayoutSpec.load(format)
       end
     end
 
@@ -160,56 +160,6 @@ module IronLion
       name = model.is_a?(Module) ? model.name : model.to_s
       table = ModelTable.new(path, assign: ModelTable.default_assign)
       table.id_for(name, capacity: (1 << field[:bits]) - 1)
-    end
-
-    def normalize_spec(raw)
-      unless raw.is_a?(Hash)
-        raise ConfigurationError,
-              "expected an IronLion::Format or format spec Hash, not #{raw.class}"
-      end
-
-      spec = raw.transform_keys(&:to_sym)
-      validate_header!(spec)
-      spec.merge(fields: normalize_fields(spec[:fields]))
-    end
-
-    def validate_header!(spec)
-      expected = {
-        spec_version: Format::SPEC_VERSION,
-        version: Layout::VERSION,
-        payload_bits: Layout::PAYLOAD_BITS
-      }
-      expected.each do |key, value|
-        actual = spec[key]
-        next if value.eql?(actual)
-
-        raise ConfigurationError,
-              "format spec #{key} must be #{value}, got #{actual.inspect}"
-      end
-    end
-
-    def normalize_fields(fields)
-      unless fields.is_a?(Array) && !fields.empty?
-        raise ConfigurationError, "format spec must include a non-empty :fields array"
-      end
-
-      fields.map { normalize_field(it) }
-    end
-
-    def normalize_field(raw)
-      unless raw.is_a?(Hash)
-        raise ConfigurationError,
-              "each field in format spec must be a Hash"
-      end
-
-      field = raw.transform_keys(&:to_sym)
-      kind = field[:kind]&.to_sym
-      unless FieldSql::KNOWN_KINDS.include?(kind)
-        raise ConfigurationError,
-              "unknown field kind #{field[:kind].inspect} in format spec"
-      end
-
-      field.merge(name: field[:name].to_s, kind: kind)
     end
   end
 end
