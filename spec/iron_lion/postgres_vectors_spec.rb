@@ -11,6 +11,8 @@ RSpec.describe "IronLion compatibility vectors in Postgres", :postgres do
       "iron_lion_int_bits(#{parameter}::numeric - #{field.fetch(:epoch_ms)}, #{bits}, #{name})"
     when "value", "model", "counter", "random"
       "iron_lion_int_bits(#{parameter}::numeric, #{bits}, #{name})"
+    when "text"
+      "iron_lion_text_bits(#{parameter}::text, #{field.fetch(:chars)}, #{bits}, #{name})"
     else raise "no deterministic SQL vector encoder for #{field.fetch(:kind)}"
     end
   end

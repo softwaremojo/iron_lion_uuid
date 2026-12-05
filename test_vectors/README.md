@@ -9,9 +9,10 @@ Each JSON file describes one deterministic case:
 - `decoded`: expected decoded values by field name, with time normalized to
   integer Unix milliseconds.
 
-Integers are exact JSON number tokens, including values above 64 bits. Do not
-round-trip these fixtures through a floating-point JSON parser. Add new cases as
-separate files; all three runners discover the files automatically. Rust and
+Text values are JSON strings. Model IDs remain integers. Integers are exact
+JSON number tokens, including values above 64 bits. Do not round-trip these
+fixtures through a floating-point JSON parser. Add new cases as separate files;
+all three runners discover them automatically. Rust and
 Ruby assert encoding and decoding; PostgreSQL asserts only encoding, through
 its deterministic field helpers and UUID packer. Public minting is tested
 separately, since its clock, counter and entropy policies are not bit parity.
