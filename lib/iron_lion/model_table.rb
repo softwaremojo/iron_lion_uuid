@@ -123,9 +123,12 @@ module IronLion
     end
 
     def read(text)
-      models = (YAML.safe_load(text) || {}).fetch("models", nil) || {}
+      document = YAML.safe_load(text, filename: path) || {}
+      models = document.fetch("models", nil) || {}
       validate!(models)
       models.freeze
+    rescue Psych::SyntaxError => e
+      raise ConfigurationError, "cannot parse model table YAML: #{e.message}"
     end
 
     def validate!(models)

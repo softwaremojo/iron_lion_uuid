@@ -95,6 +95,39 @@ RSpec.describe "The model field" do
         .to raise_error(IronLion::ConfigurationError, /gives id 1 to more than one model/)
     end
 
+    context "with malformed YAML" do
+      let(:diagnostic) { /#{Regexp.escape(path)}.*flow sequence.*line 2/ }
+
+      before do
+        FileUtils.mkdir_p(File.dirname(path))
+        File.write(path, "models:\n  User: [1\n")
+      end
+
+      it "reports the file and parser details when reading the table" do
+        expect { described_class.new(path).to_h }
+          .to raise_error(IronLion::ConfigurationError, diagnostic)
+      end
+
+      it "reports the file and parser details when minting an ID" do
+        format = IronLion.define { |f| f.model bits: 8, table: path }
+
+        expect { format.generate(model: "User") }
+          .to raise_error(IronLion::ConfigurationError, diagnostic)
+      end
+    end
+
+    it "uses a valid model table for generation and lookup" do
+      stub_const("Fixtures::Ticket", Class.new { def self.find(id) = [:found, id] })
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, "models:\n  Fixtures::Ticket: 7\n")
+      table = described_class.new(path, assign: false)
+      format = IronLion.define { |f| f.model bits: 8, table: table }
+      uuid = format.generate(model: Fixtures::Ticket).to_s
+
+      expect(table.to_h).to eq("Fixtures::Ticket" => 7)
+      expect(IronLion.find(uuid, format: format)).to eq([:found, uuid])
+    end
+
     it "can be named by path in the format" do
       format = IronLion.define { |f| f.model bits: 8, table: path }
       format.generate(model: "User")
