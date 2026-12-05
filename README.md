@@ -182,10 +182,10 @@ end
 
 ### Rails without Postgres
 
-On other databases, such as SQLite, IronLion does not install a trigger or
-assign ids automatically. Use a primary key that can store a UUID string (for
-example, `id: :string` on SQLite). Once IronLion is configured, generate and
-assign the id before saving:
+On other databases, such as SQLite, IronLion does not install a trigger.
+Don't rely on the Rails callback to assign an id. Use a primary key that can
+store a UUID string (for example, `id: :string` on SQLite). Once IronLion is
+configured, generate and assign the id before saving:
 
 ```ruby
 order = Order.new(tenant_id: 7)

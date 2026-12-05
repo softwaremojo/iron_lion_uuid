@@ -37,9 +37,9 @@ reads it back with `RETURNING`. If the format has a `from:` field, a `before_cre
 callback assigns the missing id in Ruby. Raw SQL and `insert_all` bypass the callback;
 the trigger remains installed for them.
 
-On other databases, there is no IronLion trigger or automatic Rails id assignment.
-The application calls `IronLion.generate(record).to_s` and assigns the id before
-saving, as shown in the [Rails README example](../README.md#rails-without-postgres).
+On other databases, there is no IronLion trigger. Instead of relying on a Rails
+callback, call `IronLion.generate(record).to_s` and assign the id before saving,
+as shown in the [Rails README example](../README.md#rails-without-postgres).
 
 ## Specs
 

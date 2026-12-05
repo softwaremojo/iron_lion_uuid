@@ -17,9 +17,10 @@ README.md § Rails describes the behaviour users see; this file covers how it is
   (included into `ActiveRecord::Base` by the Railtie) assigns missing ids in Ruby
   before create, because the trigger can't run Ruby resolvers. Raw SQL and
   `insert_all` bypass the callback and still use the trigger for missing ids.
-- On other databases, IronLion neither installs a trigger nor assigns ids
-  automatically. The application calls `IronLion.generate(record).to_s` and
-  assigns the id before saving; see the
+- On other databases, IronLion does not install a trigger. The callback checks
+  the primary key's SQL type and default rather than the adapter, so don't rely
+  on it for non-Postgres id assignment. Call `IronLion.generate(record).to_s`
+  and assign the id before saving; see the
   [Rails README example](../README.md#rails-without-postgres).
 - `Id#record` and `IronLion.find` fetch an id's row through its model field.
 - The generator (`lib/generators/iron_lion/`) writes the initializer and
