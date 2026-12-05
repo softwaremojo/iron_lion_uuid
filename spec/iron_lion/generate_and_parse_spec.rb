@@ -43,7 +43,7 @@ RSpec.describe "Generating and parsing" do
     held_time = Time.utc(1970, 1, 1, 0, 0, 1)
     resumed_time = Time.utc(1970, 1, 1, 0, 0, 1.001r)
 
-    expect(times).to eq([held_time, held_time, held_time, held_time, held_time, resumed_time])
+    expect(times).to eq(([held_time] * 5) + [resumed_time])
   end
 
   it "holds a counterless timestamp even before the Unix epoch" do
@@ -74,6 +74,49 @@ RSpec.describe "Generating and parsing" do
     expect(format.generate.created_at).to eq(first.created_at)
     expect(other.generate.created_at).to eq(Time.utc(1970, 1, 1, 0, 0, 0.9r))
     expect(format.clock.now).to eq(900)
+  end
+
+  it "recovers after a counterless mint exceeds the time field" do
+    format = IronLion.define { created_at time: 2 }
+    wall = 1
+    format.clock.source = -> { wall }
+    format.generate
+    wall = 4
+
+    expect { format.generate }.to raise_error(IronLion::OverflowError)
+
+    wall = 2
+    expect(format.generate.created_at).to eq(Time.utc(1970, 1, 1, 0, 0, 0.002r))
+  end
+
+  it "does not hold a timestamp from a failed counterless value resolution" do
+    format = IronLion.define { tenant bits: 20 }
+    wall = 1000
+    format.clock.source = -> { wall }
+    format.generate(tenant: 1)
+    wall = 2000
+
+    expect { format.generate }.to raise_error(IronLion::MissingValueError)
+
+    wall = 1500
+    expect(format.generate(tenant: 1).created_at).to eq(Time.utc(1970, 1, 1, 0, 0, 1.5r))
+  end
+
+  it "lets a counterless resolver mint another ID on the same format" do
+    format = nil
+    nested = nil
+    resolver = lambda {
+      nested = format.generate(tenant: 2)
+      1
+    }
+    format = IronLion.define { tenant bits: 20, from: resolver }
+    wall = [1000, 900]
+    format.clock.source = -> { wall.shift }
+
+    outer = format.generate
+
+    expect([nested.tenant, outer.tenant]).to eq([2, 1])
+    expect(outer.created_at).to eq(nested.created_at)
   end
 
   it "orders the sequence but not the UUID when a preceding field decreases" do

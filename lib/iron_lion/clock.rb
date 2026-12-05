@@ -26,9 +26,10 @@ module IronLion
     end
 
     def tick
+      return with_counterless_timestamp { |millisecond| [millisecond, nil] } unless @sequence_max
+
       @mutex.synchronize do
         current = now
-        return tick_without_counter(current) unless @sequence_max
 
         if current > @last
           @last = current
@@ -44,11 +45,15 @@ module IronLion
       end
     end
 
-    private
-
-    def tick_without_counter(current)
-      @last = current if @last.nil? || current > @last
-      [@last, nil]
+    # Commit the hold only after the timestamp has been encoded successfully.
+    def with_counterless_timestamp
+      @mutex.synchronize do
+        current = now
+        millisecond = @last && @last > current ? @last : current
+        result = yield millisecond
+        @last = millisecond
+        result
+      end
     end
   end
 end

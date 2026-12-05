@@ -279,10 +279,10 @@ string keys).
   instance. On clock rollback, the sequence continues at the held millisecond.
   When the counter fills, minting borrows the next logical millisecond instead
   of blocking, so encoded timestamps can lead wall time. Without a counter,
-  minting holds the last millisecond until wall time catches up; it does not
-  guarantee unique IDs or strict UUID order. Explicit timestamps bypass both
-  rules. Across processes, uniqueness depends on distinct node/application
-  bits and random bits.
+  minting holds the last successful mint's millisecond until wall time catches
+  up; it does not guarantee unique IDs or strict UUID order. Explicit timestamps
+  bypass both rules. Across processes, uniqueness depends on distinct
+  node/application bits and random bits.
 - **Postgres minting:** the counter reads `nextval('iron_lion_seq') % 2^bits`
   without locking. Ids are unique across connections while fewer than `2^bits`
   are minted per millisecond; intra-millisecond order is arbitrary.
