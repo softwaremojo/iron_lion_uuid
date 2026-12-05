@@ -274,11 +274,15 @@ string keys).
 - **Timestamp ordering:** ids sort by their leading time field to millisecond
   precision. Within a single millisecond, UUID order depends on bit layout: a
   varying field placed before the counter takes precedence over the counter.
-- **Ruby minting:** with a counter, `(timestamp, sequence)` pairs strictly
-  increase within one process; counter exhaustion or clock rollback borrows the
-  next logical millisecond rather than blocking, so encoded timestamps can lead
-  wall time under sustained bursts. Across processes, uniqueness depends on
-  distinct node/application bits and random bits.
+- **Ruby minting:** with a counter, automatically allocated `(timestamp,
+  sequence)` pairs strictly increase in allocation order on one `Format`
+  instance. On clock rollback, the sequence continues at the held millisecond.
+  When the counter fills, minting borrows the next logical millisecond instead
+  of blocking, so encoded timestamps can lead wall time. Without a counter,
+  minting holds the last millisecond until wall time catches up; it does not
+  guarantee unique IDs or strict UUID order. Explicit timestamps bypass both
+  rules. Across processes, uniqueness depends on distinct node/application
+  bits and random bits.
 - **Postgres minting:** the counter reads `nextval('iron_lion_seq') % 2^bits`
   without locking. Ids are unique across connections while fewer than `2^bits`
   are minted per millisecond; intra-millisecond order is arbitrary.

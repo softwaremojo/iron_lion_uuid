@@ -1,8 +1,8 @@
 # Postgres back end: internals
 
 Read this before changing `lib/iron_lion/postgres.rb`, `lib/iron_lion/postgres/helpers.sql`
-or the `:postgres` specs. README.md § Postgres and § Guarantees describe the behaviour
-users see; this file covers how it is built and what is settled.
+or the `:postgres` specs. The README's PostgreSQL and ordering sections describe
+the public behaviour; this file covers how it is built and what is settled.
 
 ## Pieces
 
@@ -25,9 +25,11 @@ users see; this file covers how it is built and what is settled.
 
 The counter is the shared `iron_lion_seq` sequence modulo 2^bits, and it **stays
 lock-free**. Ids are unique while fewer than 2^bits are made per millisecond, and sorted
-by millisecond, but in arbitrary order within one. Only Ruby is strictly increasing, and
-only within one process. An explicit `created_at` takes random counter bits in both back
-ends.
+by encoded millisecond, but in arbitrary order within one. Ruby automatic
+minting with a counter instead allocates strictly increasing `(timestamp,
+sequence)` pairs on one `Format` instance. This is not necessarily UUID order
+within a millisecond. An explicit `created_at` bypasses the automatic counter
+and takes random counter bits in both back ends.
 
 ## Scope
 

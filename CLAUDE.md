@@ -36,7 +36,8 @@ Most files in `lib/iron_lion/` are named for what they do. The ones that aren't:
 - `declaration.rb`: DSL line parsing and whole-format arrangement; `builder.rb` is the
   BasicObject DSL receiver
 - `layout.rb`: bit placement around the version/variant bits, and string forms
-- `clock.rb`: monotonic (ms, sequence) pairs
+- `clock.rb`: per-format timestamps; strictly increasing (ms, sequence) pairs
+  only with a counter
 - `model_table.rb`: append-only model-number table (YAML)
 - `base36.rb`, `h3.rb`, `geohash.rb`: packing for `chars:`, `h3:` and `geohash:` fields
 - `kinds/`: each field kind owns its declaration, configuration, resolution,

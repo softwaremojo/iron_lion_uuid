@@ -4,7 +4,7 @@ module IronLion
   # A complete, validated layout of 122 payload bits. Build one with
   # IronLion.configure or IronLion.define rather than directly.
   #
-  # Every format leads with a time field, so ids always sort by creation.
+  # The leading time field sorts IDs by encoded millisecond first.
   # Bits left over after the declared fields become a trailing `random`.
   class Format
     SPEC_VERSION = 1
