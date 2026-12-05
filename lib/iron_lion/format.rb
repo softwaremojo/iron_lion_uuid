@@ -84,9 +84,11 @@ module IronLion
       field.behavior.decode(field.extract(payload))
     end
 
+    def model_field = fields.find { it.behavior.model_number? }
+
     # Resolves a model class, name, or number through this format's model field.
     def model_id(model)
-      field = @fields.find { it.behavior.model_number? } or
+      field = model_field or
         raise ConfigurationError, "this format has no model field"
 
       field.behavior.encode(field, model)

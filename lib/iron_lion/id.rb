@@ -29,12 +29,13 @@ module IronLion
     # The record this id belongs to, found through its model field:
     # IronLion.parse(uuid).record # => #<Order id: "01a1…">
     def record
-      unless format.field_names.include?(:model)
+      field = format.model_field
+      unless field
         raise Error,
               "this format has no model field, so an id cannot say which record it names"
       end
 
-      model = self[:model]
+      model = self[field.name]
       return model.find(to_s) if model.respond_to?(:find)
 
       raise Error,
