@@ -104,8 +104,9 @@ module IronLion
       unknown = values.keys - field_names
       return if unknown.empty?
 
-      message = "unknown field #{unknown.map(&:inspect).join(', ')}; " \
-                "this format has #{field_names.join(', ')}"
+      unknown_fields = unknown.map(&:inspect).join(", ")
+      known_fields = field_names.join(", ")
+      message = "unknown field #{unknown_fields}; this format has #{known_fields}"
       raise UnknownFieldError, Suggestion.append(message, unknown, field_names)
     end
 
