@@ -43,9 +43,10 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
   end
 
   export_cases = %w[
-    counter-gap-export spatial-normalized text-max-width time-upper-i128-export
+    counter-gap-export spatial-canonical text-max-width time-upper-i128-export
   ]
 
+  matched_export_cases = []
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name}" do
       format = build_format(vector.fetch(:format))
@@ -63,6 +64,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
 
     next unless export_cases.include?(name)
 
+    matched_export_cases << name
     it "matches the Ruby-exported JSON for #{name}" do
       spec = vector.fetch(:format)
       exported = JSON.generate(build_format(spec).to_h)
@@ -70,4 +72,7 @@ RSpec.describe "IronLion compatibility vectors in Ruby" do
       expect(JSON.parse(exported, symbolize_names: true)).to eq(spec)
     end
   end
+
+  missing = export_cases - matched_export_cases
+  raise "Missing Ruby export fixtures: #{missing.join(', ')}" unless missing.empty?
 end
