@@ -26,7 +26,7 @@ code, not SQL. See README.md for the public API.
 - **API polish matters most.** Errors explain what was expected and where
   IronLion looked.
 - **A format is data.** `Format#to_h` is the spec that future back ends consume:
-  a generated Postgres function, and a Rust crate for high-volume generation
+  a generated PostgreSQL function, and a Rust crate for high-volume generation
   (such as a game ECS). Rust replaced the earlier Crystal plan.
 
 ## Layout
@@ -46,12 +46,12 @@ Most files in `lib/iron_lion/` are named for what they do. The ones that aren't:
   `kinds.rb`. Use `Resolved` for bit-sized inputs or `Sized` for
   precision-sized inputs, set `KEYWORD` and `SPEC_KIND`, and implement the
   Ruby encoding and decoding. `Value` and `Text` are examples of the two paths.
-- `postgres/field_sql.rb`: `IronLion::Postgres::FieldSql` generates SQL
+- `postgresql/field_sql.rb`: `IronLion::PostgreSQL::FieldSql` generates SQL
   fragments from normalized field hashes in the `Format#to_h` spec. When
   adding a kind, update `FieldSql` to recognize its `SPEC_KIND` and generate
   its encoding SQL, plus its SQL type and row expression where applicable.
 
-Before changing Postgres generation or its specs, read `docs/postgres.md`. Before
+Before changing PostgreSQL generation or its specs, read `docs/postgresql.md`. Before
 changing the Railtie, installer, `RecordIds` or generator, read `docs/rails.md`.
 
 ## Commands
@@ -65,13 +65,13 @@ bundle exec rubocop
 `.envrc` exports `IRON_LION_NODE=53` for local experiments. The spec suite
 clears all `IRON_LION_*` variables around each example.
 
-Postgres specs are tagged `:postgres` (and `:active_record` for the installer); see
+PostgreSQL specs are tagged `:postgresql` (and `:active_record` for the installer); see
 README.md § Development. Locally, Homebrew's `postgresql@17` is running but keg-only:
 its binaries are in `/opt/homebrew/opt/postgresql@17/bin`.
 
 ## Roadmap
 
-Ruby core, Postgres generation and Rails integration are done. Next: a Rust crate
+Ruby core, PostgreSQL generation and Rails integration are done. Next: a Rust crate
 (H3 via `h3o`) sharing a test-vector suite with Ruby and SQL.
 
 License: MIT.
