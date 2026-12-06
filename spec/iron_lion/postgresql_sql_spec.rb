@@ -5,7 +5,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
-RSpec.describe "Postgres SQL generation" do
+RSpec.describe "PostgreSQL SQL generation" do
   let(:formats) do
     memory_table = IronLion::ModelTable.new
     file_table = IronLion::ModelTable.new("config/iron_lion.yml")
@@ -44,7 +44,7 @@ RSpec.describe "Postgres SQL generation" do
     script = <<~RUBY
       require "iron_lion"
       format = IronLion.define { created_at bits: 40, epoch: "1969-05-01" }
-      print IronLion::Postgres.new(format).install_sql
+      print IronLion::PostgreSQL.new(format).install_sql
     RUBY
     sql = %w[UTC Australia/Brisbane America/Los_Angeles].map do |zone|
       output, error, status = Open3.capture3(
@@ -63,10 +63,10 @@ RSpec.describe "Postgres SQL generation" do
     formats.each_value do |format|
       ruby_hash = format.to_h
       json_hash = JSON.parse(JSON.generate(ruby_hash))
-      expected = IronLion::Postgres.new(format).install_sql
+      expected = IronLion::PostgreSQL.new(format).install_sql
 
-      expect(IronLion::Postgres.new(ruby_hash).install_sql).to eq(expected)
-      expect(IronLion::Postgres.new(json_hash).install_sql).to eq(expected)
+      expect(IronLion::PostgreSQL.new(ruby_hash).install_sql).to eq(expected)
+      expect(IronLion::PostgreSQL.new(json_hash).install_sql).to eq(expected)
     end
   end
 
@@ -75,12 +75,12 @@ RSpec.describe "Postgres SQL generation" do
     ruby_hash = format.to_h
     json_hash = JSON.parse(JSON.generate(ruby_hash))
     options = { model: 7, column: "uuid" }
-    expected = IronLion::Postgres.new(format).trigger_sql("orders", **options)
+    expected = IronLion::PostgreSQL.new(format).trigger_sql("orders", **options)
 
-    ruby_sql = IronLion::Postgres.new(ruby_hash).trigger_sql("orders", **options)
+    ruby_sql = IronLion::PostgreSQL.new(ruby_hash).trigger_sql("orders", **options)
     expect(ruby_sql).to eq(expected)
 
-    json_sql = IronLion::Postgres.new(json_hash).trigger_sql("orders", **options)
+    json_sql = IronLion::PostgreSQL.new(json_hash).trigger_sql("orders", **options)
     expect(json_sql).to eq(expected)
   end
 
@@ -90,16 +90,16 @@ RSpec.describe "Postgres SQL generation" do
       format = IronLion.define { |f| f.model bits: 8, table: path }
       json_hash = JSON.parse(JSON.generate(format.to_h))
 
-      sql = IronLion::Postgres.new(json_hash).trigger_sql("orders", model: "Order")
+      sql = IronLion::PostgreSQL.new(json_hash).trigger_sql("orders", model: "Order")
       expect(sql).to include("iron_lion_assign_id('id', '1')")
     end
   end
 
   it "requires an integer model ID when a hash spec has no table_path" do
     json_hash = JSON.parse(JSON.generate(formats[:standard].to_h))
-    postgres = IronLion::Postgres.new(json_hash)
+    postgresql = IronLion::PostgreSQL.new(json_hash)
     ["Order", Class.new, 7.0].each do |model|
-      expect { postgres.trigger_sql("orders", model:) }
+      expect { postgresql.trigger_sql("orders", model:) }
         .to raise_error(IronLion::ConfigurationError, /integer model id/)
     end
   end
@@ -116,7 +116,7 @@ RSpec.describe "Postgres SQL generation" do
       YAML
       format = IronLion.define { model bits: 3, table: path }
       [format, format.to_h, JSON.parse(JSON.generate(format.to_h))].each do |input|
-        yield IronLion::Postgres.new(input)
+        yield IronLion::PostgreSQL.new(input)
       end
     end
   end
@@ -138,17 +138,17 @@ RSpec.describe "Postgres SQL generation" do
   it "resolves model classes the same way for Format and both hash encodings" do
     define_model_classes
 
-    with_file_backed_model_inputs do |postgres|
+    with_file_backed_model_inputs do |postgresql|
       { Order => 2, SpecialOrder => 2, SpecialOverrideOrder => 7 }.each do |type, id|
-        expect(postgres.trigger_sql("orders", model: type))
+        expect(postgresql.trigger_sql("orders", model: type))
           .to include("iron_lion_assign_id('id', '#{id}')")
       end
     end
   end
 
   it "rejects anonymous model classes before looking them up" do
-    with_file_backed_model_inputs do |postgres|
-      expect { postgres.trigger_sql("orders", model: Class.new) }
+    with_file_backed_model_inputs do |postgresql|
+      expect { postgresql.trigger_sql("orders", model: Class.new) }
         .to raise_error(IronLion::InvalidValueError, /anonymous/)
     end
   end
@@ -157,9 +157,9 @@ RSpec.describe "Postgres SQL generation" do
     format = IronLion.define { model bits: 3 }
     valid = [0, 7]
     [format, format.to_h].each do |input|
-      postgres = IronLion::Postgres.new(input)
+      postgresql = IronLion::PostgreSQL.new(input)
       valid.each do |id|
-        expect(postgres.trigger_sql("orders", model: id)).to eq(<<~SQL)
+        expect(postgresql.trigger_sql("orders", model: id)).to eq(<<~SQL)
           DROP TRIGGER IF EXISTS iron_lion_id ON "orders";
           CREATE TRIGGER iron_lion_id BEFORE INSERT ON "orders"
             FOR EACH ROW EXECUTE FUNCTION iron_lion_assign_id('id', '#{id}');
@@ -172,9 +172,9 @@ RSpec.describe "Postgres SQL generation" do
     format = IronLion.define { model bits: 3 }
     invalid = [-1, 8]
     [format, format.to_h].each do |input|
-      postgres = IronLion::Postgres.new(input)
+      postgresql = IronLion::PostgreSQL.new(input)
       invalid.each do |id|
-        expect { postgres.trigger_sql("orders", model: id) }
+        expect { postgresql.trigger_sql("orders", model: id) }
           .to raise_error(IronLion::OverflowError, /0\.\.7/)
       end
     end
@@ -183,12 +183,12 @@ RSpec.describe "Postgres SQL generation" do
   it "rejects invalid IDs returned by a model override or the model table" do
     override = Class.new { def self.iron_lion_model_id = 8 }
     non_integer = Class.new { def self.iron_lion_model_id = "7" }
-    with_file_backed_model_inputs do |postgres|
+    with_file_backed_model_inputs do |postgresql|
       [override, "TooLargeOrder"].each do |model|
-        expect { postgres.trigger_sql("orders", model:) }
+        expect { postgresql.trigger_sql("orders", model:) }
           .to raise_error(IronLion::OverflowError, /0\.\.7/)
       end
-      expect { postgres.trigger_sql("orders", model: non_integer) }
+      expect { postgresql.trigger_sql("orders", model: non_integer) }
         .to raise_error(IronLion::InvalidValueError, /integer/)
     end
   end
@@ -196,10 +196,10 @@ RSpec.describe "Postgres SQL generation" do
   it "requires a model field only when a model argument is supplied" do
     format = formats[:minimal]
     [format, format.to_h].each do |input|
-      postgres = IronLion::Postgres.new(input)
-      expect(postgres.trigger_sql("orders", model: nil))
+      postgresql = IronLion::PostgreSQL.new(input)
+      expect(postgresql.trigger_sql("orders", model: nil))
         .to include("iron_lion_assign_id('id', '')")
-      expect { postgres.trigger_sql("orders", model: 7) }
+      expect { postgresql.trigger_sql("orders", model: 7) }
         .to raise_error(IronLion::ConfigurationError, /no model field/)
     end
   end
@@ -207,13 +207,13 @@ RSpec.describe "Postgres SQL generation" do
   it "generates custom coordinate lookup and uses the built-ins when omitted" do
     spec = IronLion.define { spot geohash: 8 }.to_h
     field = spec[:fields].find { |entry| entry[:kind] == :geohash }
-    default_sql = IronLion::Postgres.new(spec).install_sql
+    default_sql = IronLion::PostgreSQL.new(spec).install_sql
 
     field.delete(:coordinate_methods)
-    expect(IronLion::Postgres.new(spec).install_sql).to eq(default_sql)
+    expect(IronLion::PostgreSQL.new(spec).install_sql).to eq(default_sql)
 
     field[:coordinate_methods] = [%w[north east], %w[backup_north backup_east]]
-    custom_sql = IronLion::Postgres.new(JSON.parse(JSON.generate(spec))).install_sql
+    custom_sql = IronLion::PostgreSQL.new(JSON.parse(JSON.generate(spec))).install_sql
     expect(custom_sql).to match(/'north'.*'east'.*'backup_north'.*'backup_east'/m)
     expect(custom_sql).not_to include("_row ->> 'latitude'")
   end
@@ -223,9 +223,9 @@ RSpec.describe "Postgres SQL generation" do
     field = spec[:fields].find { |entry| entry[:kind] == :geohash }
     field[:coordinate_methods] = [["north"]]
 
-    postgres = IronLion::Postgres.new(spec)
+    postgresql = IronLion::PostgreSQL.new(spec)
 
-    expect { postgres.install_sql }
+    expect { postgresql.install_sql }
       .to raise_error(IronLion::ConfigurationError, /spot coordinate_methods/)
   end
 
@@ -234,19 +234,19 @@ RSpec.describe "Postgres SQL generation" do
     without_metadata = spec[:fields].map do |field|
       field.except(:record_methods, :coordinate_methods)
     end
-    expect { IronLion::Postgres.new(spec.merge(fields: without_metadata)) }
+    expect { IronLion::PostgreSQL.new(spec.merge(fields: without_metadata)) }
       .not_to raise_error
 
     fields = spec[:fields].map { it.except(:coordinate_methods) }
-    expect(IronLion::Postgres.new(spec.merge(fields: fields)).install_sql)
-      .to eq(IronLion::Postgres.new(spec).install_sql)
+    expect(IronLion::PostgreSQL.new(spec.merge(fields: fields)).install_sql)
+      .to eq(IronLion::PostgreSQL.new(spec).install_sql)
   end
 
   CompatibilityVectors.each do |name, vector|
     it "loads the shared #{name} layout" do
       spec = JSON.parse(JSON.generate(vector.fetch(:format)))
 
-      expect { IronLion::Postgres.new(spec) }.not_to raise_error
+      expect { IronLion::PostgreSQL.new(spec) }.not_to raise_error
     end
   end
 
@@ -256,21 +256,21 @@ RSpec.describe "Postgres SQL generation" do
       it "rejects a missing, wrong, or mistyped #{key}" do
         spec = formats[:minimal].to_h
         [spec.except(key), *invalid_values.map { spec.merge(key => it) }].each do |bad|
-          expect { IronLion::Postgres.new(bad) }
+          expect { IronLion::PostgreSQL.new(bad) }
             .to raise_error(IronLion::ConfigurationError, /\b#{key}\b/)
         end
       end
     end
 
     it "rejects a non-Hash, non-Format input" do
-      expect { IronLion::Postgres.new("not a format") }
+      expect { IronLion::PostgreSQL.new("not a format") }
         .to raise_error(IronLion::ConfigurationError, /Format or format/)
     end
 
     it "rejects a missing, non-array, or empty fields list" do
       spec = formats[:minimal].to_h
       [spec.except(:fields), spec.merge(fields: {}), spec.merge(fields: [])].each do |bad|
-        expect { IronLion::Postgres.new(bad) }
+        expect { IronLion::PostgreSQL.new(bad) }
           .to raise_error(IronLion::ConfigurationError, /non-empty :fields/)
       end
     end
@@ -279,38 +279,38 @@ RSpec.describe "Postgres SQL generation" do
       spec = formats[:minimal].to_h
       spec[:fields][0][:kind] = "bogus"
 
-      expect { IronLion::Postgres.new(spec) }
+      expect { IronLion::PostgreSQL.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /unknown field kind/)
     end
 
     it "rejects non-hash field entries and non-string or non-symbol keys" do
       spec = formats[:minimal].to_h
 
-      expect { IronLion::Postgres.new(spec.merge(fields: [nil])) }
+      expect { IronLion::PostgreSQL.new(spec.merge(fields: [nil])) }
         .to raise_error(IronLion::ConfigurationError, /field.*Hash/)
-      expect { IronLion::Postgres.new(spec.merge(1 => :bad)) }
+      expect { IronLion::PostgreSQL.new(spec.merge(1 => :bad)) }
         .to raise_error(IronLion::ConfigurationError, /format spec key/)
 
       spec[:fields][0][1] = :bad
-      expect { IronLion::Postgres.new(spec) }
+      expect { IronLion::PostgreSQL.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /field 1 key/)
     end
 
     it "rejects invalidly encoded keys with an encoding diagnostic" do
       spec = formats[:minimal].to_h.merge("\xFF" => true)
 
-      expect { IronLion::Postgres.new(spec) }
+      expect { IronLion::PostgreSQL.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /format spec key.*encoding/)
     end
 
     it "rejects duplicate layout keys even when one spelling has a valid value" do
       spec = formats[:minimal].to_h
-      expect { IronLion::Postgres.new({ "version" => 7 }.merge(spec)) }
+      expect { IronLion::PostgreSQL.new({ "version" => 7 }.merge(spec)) }
         .to raise_error(IronLion::ConfigurationError, /duplicate.*version/)
 
       first, *rest = spec[:fields]
       field = { "bits" => "48" }.merge(first)
-      expect { IronLion::Postgres.new(spec.merge(fields: [field, *rest])) }
+      expect { IronLion::PostgreSQL.new(spec.merge(fields: [field, *rest])) }
         .to raise_error(IronLion::ConfigurationError, /field 1.*duplicate.*bits/)
     end
 
@@ -319,20 +319,20 @@ RSpec.describe "Postgres SQL generation" do
       mixed = spec.except(:version).merge("version" => 8)
       mixed[:fields] = spec[:fields].map { it.except(:bits).merge("bits" => it[:bits]) }
 
-      expect(IronLion::Postgres.new(mixed).install_sql)
-        .to eq(IronLion::Postgres.new(spec).install_sql)
+      expect(IronLion::PostgreSQL.new(mixed).install_sql)
+        .to eq(IronLion::PostgreSQL.new(spec).install_sql)
     end
 
     it "rejects missing, malformed, and duplicate field names" do
       spec = formats[:minimal].to_h
       field = spec[:fields][1]
       field.delete(:name)
-      expect { IronLion::Postgres.new(spec) }
+      expect { IronLion::PostgreSQL.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /field 2.*name/)
 
       [42, "Uppercase", "bad-name", "", :created_at, "created_at"].each do |name|
         field[:name] = name
-        expect { IronLion::Postgres.new(spec) }
+        expect { IronLion::PostgreSQL.new(spec) }
           .to raise_error(IronLion::ConfigurationError, /field.*(?:name|created_at)/)
       end
     end
@@ -341,7 +341,7 @@ RSpec.describe "Postgres SQL generation" do
       spec = formats[:minimal].to_h
       [nil, 5, false].each do |kind|
         spec[:fields][1][:kind] = kind
-        expect { IronLion::Postgres.new(spec) }
+        expect { IronLion::PostgreSQL.new(spec) }
           .to raise_error(IronLion::ConfigurationError, /tenant.*kind/)
       end
     end
@@ -350,7 +350,7 @@ RSpec.describe "Postgres SQL generation" do
       spec = formats[:minimal].to_h
       [nil, "20", 20.0, 0, -1, 123].each do |bits|
         spec[:fields][1][:bits] = bits
-        expect { IronLion::Postgres.new(spec) }
+        expect { IronLion::PostgreSQL.new(spec) }
           .to raise_error(IronLion::ConfigurationError, /tenant.*bits/)
       end
     end
@@ -359,7 +359,7 @@ RSpec.describe "Postgres SQL generation" do
       spec = formats[:minimal].to_h
       [nil, "48", 48.0, -1, 49, 47, 122].each do |offset|
         spec[:fields][1][:offset] = offset
-        expect { IronLion::Postgres.new(spec) }
+        expect { IronLion::PostgreSQL.new(spec) }
           .to raise_error(IronLion::ConfigurationError, /tenant.*offset/)
       end
     end
@@ -368,7 +368,7 @@ RSpec.describe "Postgres SQL generation" do
       spec = formats[:minimal].to_h
       [53, 55].each do |bits|
         spec[:fields].last[:bits] = bits
-        expect { IronLion::Postgres.new(spec) }
+        expect { IronLion::PostgreSQL.new(spec) }
           .to raise_error(IronLion::ConfigurationError, /122 bits/)
       end
     end
@@ -378,12 +378,12 @@ RSpec.describe "Postgres SQL generation" do
       time, tenant, = spec[:fields]
       tenant[:kind] = :time
       tenant[:epoch_ms] = 0
-      expect { IronLion::Postgres.new(spec) }
+      expect { IronLion::PostgreSQL.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /time field/)
 
       time[:kind] = :value
       time.delete(:epoch_ms)
-      expect { IronLion::Postgres.new(spec) }
+      expect { IronLion::PostgreSQL.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /leading time field/)
     end
 
@@ -392,14 +392,14 @@ RSpec.describe "Postgres SQL generation" do
       time, tenant, random = spec[:fields]
       fields = [tenant.merge(offset: 0), time.merge(offset: 20), random]
 
-      expect { IronLion::Postgres.new(spec.merge(fields: fields)) }
+      expect { IronLion::PostgreSQL.new(spec.merge(fields: fields)) }
         .to raise_error(IronLion::ConfigurationError, /leading time field/)
     end
 
     it "rejects a second counter field" do
       spec = formats[:standard].to_h
       spec[:fields].last[:kind] = :counter
-      expect { IronLion::Postgres.new(spec) }
+      expect { IronLion::PostgreSQL.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /counter/)
     end
 
@@ -407,12 +407,12 @@ RSpec.describe "Postgres SQL generation" do
       spec = formats[:minimal].to_h
       field = spec[:fields].first
       field.delete(:epoch_ms)
-      expect { IronLion::Postgres.new(spec) }
+      expect { IronLion::PostgreSQL.new(spec) }
         .to raise_error(IronLion::ConfigurationError, /created_at.*epoch_ms/)
 
       [nil, "0", 0.0].each do |epoch|
         field[:epoch_ms] = epoch
-        expect { IronLion::Postgres.new(spec) }
+        expect { IronLion::PostgreSQL.new(spec) }
           .to raise_error(IronLion::ConfigurationError, /created_at.*epoch_ms/)
       end
     end
@@ -426,12 +426,12 @@ RSpec.describe "Postgres SQL generation" do
         spec = formats[format].to_h
         field = spec[:fields].find { it[:name] == name }
         field.delete(key)
-        expect { IronLion::Postgres.new(spec) }
+        expect { IronLion::PostgreSQL.new(spec) }
           .to raise_error(IronLion::ConfigurationError, /#{name}.*#{key}/)
 
         invalid_values.each do |value|
           field[key] = value
-          expect { IronLion::Postgres.new(spec) }
+          expect { IronLion::PostgreSQL.new(spec) }
             .to raise_error(IronLion::ConfigurationError, /#{name}.*#{key}/)
         end
       end
@@ -442,7 +442,7 @@ RSpec.describe "Postgres SQL generation" do
       field = spec[:fields].find { it[:name] == :tenant }
       %i[epoch_ms chars resolution].each do |key|
         field[key] = nil
-        expect { IronLion::Postgres.new(spec) }
+        expect { IronLion::PostgreSQL.new(spec) }
           .to raise_error(IronLion::ConfigurationError, /tenant.*#{key}/)
         field.delete(key)
       end

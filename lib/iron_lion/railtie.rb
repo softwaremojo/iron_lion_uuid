@@ -8,7 +8,7 @@ module IronLion
   #   was never numbered (and committed) raises instead of being guessed.
   # - Models mint their own ids in Ruby when the format has `from:` resolvers,
   #   which the database can't run (IronLion::RecordIds).
-  # - After every migration and schema load, the Postgres functions and
+  # - After every migration and schema load, the PostgreSQL functions and
   #   triggers are (re)installed. schema.rb does not record functions or
   #   triggers, so this is what keeps a freshly loaded test database working.
   # - `bin/rails iron_lion:install` does the same by hand.

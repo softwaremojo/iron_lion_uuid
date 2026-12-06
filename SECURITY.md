@@ -17,5 +17,5 @@ advisory, and publish the advisory with the fixed release.
 ## Scope
 
 - The gem's Ruby code.
-- The SQL it generates and installs in Postgres: the `iron_lion_uuid(...)`
+- The SQL it generates and installs in PostgreSQL: the `iron_lion_uuid(...)`
   function, the `iron_lion_assign_id()` trigger function, and their helpers.

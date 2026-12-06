@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# Runs examples tagged :postgres against a real database, each inside a
+# Runs examples tagged :postgresql against a real database, each inside a
 # transaction (with its own schema) that is rolled back afterwards.
 # Set IRON_LION_TEST_DATABASE_URL to point elsewhere; without a reachable
 # database the examples are skipped. Set IRON_LION_REQUIRE_DATABASE (as CI
 # does) to make them fail instead, so a broken database can't pass silently.
-module PostgresHelpers
+module PostgreSQLHelpers
   DATABASE = ENV.fetch("IRON_LION_TEST_DATABASE_URL", "postgres:///iron_lion_test")
   # Read once at load time: spec_helper clears IRON_LION_* around each example.
   REQUIRE_DATABASE = ENV.key?("IRON_LION_REQUIRE_DATABASE")
@@ -28,14 +28,14 @@ module PostgresHelpers
   # The reason to skip an example that needs the database, or a raise when
   # IRON_LION_REQUIRE_DATABASE is set.
   def self.unavailable(error)
-    reason = "no Postgres at #{DATABASE}"
+    reason = "no PostgreSQL at #{DATABASE}"
     return reason unless REQUIRE_DATABASE
 
     raise "IRON_LION_REQUIRE_DATABASE is set, but there is #{reason} " \
           "(IRON_LION_TEST_DATABASE_URL). #{error.class}: #{error.message.strip}"
   end
 
-  def db = PostgresHelpers.connection
+  def db = PostgreSQLHelpers.connection
 
   def sql(statement, *params)
     result = params.empty? ? db.exec(statement) : db.exec_params(statement, params)
@@ -45,16 +45,16 @@ module PostgresHelpers
   def value(statement, *params) = sql(statement, *params).dig(0, 0)
 
   def install(format)
-    db.exec(IronLion::Postgres.new(format).install_sql)
+    db.exec(IronLion::PostgreSQL.new(format).install_sql)
   end
 end
 
 RSpec.configure do |config|
-  config.include PostgresHelpers, :postgres
+  config.include PostgreSQLHelpers, :postgresql
 
-  config.around(:each, :postgres) do |example|
-    if PostgresHelpers.connection.nil?
-      skip PostgresHelpers.unavailable(PostgresHelpers.error)
+  config.around(:each, :postgresql) do |example|
+    if PostgreSQLHelpers.connection.nil?
+      skip PostgreSQLHelpers.unavailable(PostgreSQLHelpers.error)
     else
       db.exec(
         "BEGIN; CREATE SCHEMA iron_lion_spec; SET LOCAL search_path = iron_lion_spec, public"

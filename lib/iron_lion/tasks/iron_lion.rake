@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 namespace :iron_lion do
-  desc "Install IronLion's Postgres functions and id triggers " \
+  desc "Install IronLion's PostgreSQL functions and id triggers " \
        "(runs after every migration)"
   task install: :environment do
     Rails.application.eager_load!
@@ -16,7 +16,7 @@ namespace :iron_lion do
     end
   end
 
-  desc "Remove IronLion's Postgres functions and id triggers"
+  desc "Remove IronLion's PostgreSQL functions and id triggers"
   task uninstall: :environment do
     ActiveRecord::Base.connection_pool.with_connection do |connection|
       IronLion::Installer.new(connection).uninstall

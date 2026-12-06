@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe IronLion::Postgres, :postgres do
+RSpec.describe IronLion::PostgreSQL, :postgresql do
   let(:table) { IronLion::ModelTable.new }
 
   let(:format) do
@@ -21,7 +21,7 @@ RSpec.describe IronLion::Postgres, :postgres do
     end
   end
 
-  let(:postgres) { described_class.new(format) }
+  let(:postgresql) { described_class.new(format) }
 
   def mint(**args)
     call = args.map { |name, _| "#{name} => $#{args.keys.index(name) + 1}" }.join(", ")
@@ -43,10 +43,10 @@ RSpec.describe IronLion::Postgres, :postgres do
 
     it "packs bits exactly as Ruby does" do
       values = { tenant: 65_535, model: 255, node: 0, subdomain: "zzzzz" }
-      from_postgres = comparable(decoded(mint(**values)))
+      from_postgresql = comparable(decoded(mint(**values)))
       from_ruby = comparable(format.generate(**values))
 
-      expect(from_postgres).to eq(from_ruby)
+      expect(from_postgresql).to eq(from_ruby)
     end
 
     it "stamps the database clock and counts with iron_lion_seq" do
@@ -150,10 +150,10 @@ RSpec.describe IronLion::Postgres, :postgres do
 
     it "stores H3 cells and geohashes as Ruby does" do
       values = { cell: cell, spot: "u4pruydq" }
-      from_postgres = comparable(decoded(mint(**values), with: spatial))
+      from_postgresql = comparable(decoded(mint(**values), with: spatial))
       from_ruby = comparable(spatial.generate(**values))
 
-      expect(from_postgres).to eq(from_ruby)
+      expect(from_postgresql).to eq(from_ruby)
     end
 
     it "trims finer H3 cells to the field's resolution" do
@@ -208,7 +208,7 @@ RSpec.describe IronLion::Postgres, :postgres do
       sql(
         "CREATE TABLE orders (id uuid PRIMARY KEY, tenant_id bigint, subdomain text, note text)"
       )
-      db.exec(postgres.trigger_sql("orders", model: "Order"))
+      db.exec(postgresql.trigger_sql("orders", model: "Order"))
       sql("SET LOCAL iron_lion.node = '53'")
     end
 
@@ -246,7 +246,7 @@ RSpec.describe IronLion::Postgres, :postgres do
       sql(
         "CREATE TABLE things (id uuid PRIMARY KEY, iron_lion_tenant int, tenant_id int, subdomain text)"
       )
-      db.exec(postgres.trigger_sql("things", model: 9))
+      db.exec(postgresql.trigger_sql("things", model: 9))
 
       uuid = value(
         "INSERT INTO things (iron_lion_tenant, tenant_id, subdomain) VALUES (1, 2, 'a') RETURNING id"
@@ -258,7 +258,7 @@ RSpec.describe IronLion::Postgres, :postgres do
       sql(
         "CREATE TABLE parts (id uuid PRIMARY KEY, iron_lion_model int, tenant_id int, subdomain text)"
       )
-      db.exec(postgres.trigger_sql("parts", model: 9))
+      db.exec(postgresql.trigger_sql("parts", model: 9))
 
       overridden = value(
         "INSERT INTO parts (iron_lion_model, tenant_id, subdomain) VALUES (12, 1, 'a') RETURNING id"
@@ -275,7 +275,7 @@ RSpec.describe IronLion::Postgres, :postgres do
       sql(
         "CREATE TABLE parts (id uuid PRIMARY KEY, iron_lion_model text, tenant_id int, subdomain text)"
       )
-      db.exec(postgres.trigger_sql("parts", model: 9))
+      db.exec(postgresql.trigger_sql("parts", model: 9))
       db.exec("SAVEPOINT attempt")
 
       expect do
@@ -291,7 +291,7 @@ RSpec.describe IronLion::Postgres, :postgres do
 
     it "fills an id column with another name" do
       sql("CREATE TABLE events (uuid uuid PRIMARY KEY, tenant_id int, subdomain text)")
-      db.exec(postgres.trigger_sql("events", model: 4, column: "uuid"))
+      db.exec(postgresql.trigger_sql("events", model: 4, column: "uuid"))
 
       uuid = value(
         "INSERT INTO events (tenant_id, subdomain) VALUES (5, 'ev') RETURNING uuid"
@@ -332,10 +332,10 @@ RSpec.describe IronLion::Postgres, :postgres do
     format = IronLion.define { spot geohash: 8 }
     spec = format.to_h
     spec[:fields].find { |entry| entry[:kind] == :geohash }.delete(:coordinate_methods)
-    postgres = described_class.new(spec)
-    db.exec(postgres.install_sql)
+    postgresql = described_class.new(spec)
+    db.exec(postgresql.install_sql)
     sql("CREATE TABLE places (id uuid, lat numeric, lon numeric)")
-    db.exec(postgres.trigger_sql("places"))
+    db.exec(postgresql.trigger_sql("places"))
 
     uuid = value("INSERT INTO places (lat, lon) VALUES (57.64911, 10.40744) RETURNING id")
     expect(decoded(uuid, with: format).spot.geohash).to eq("u4pruydq")
@@ -348,13 +348,13 @@ RSpec.describe IronLion::Postgres, :postgres do
       spec = location_format.to_h
       field = spec[:fields].find { |entry| entry[:kind] == :geohash }
       field[:coordinate_methods] = [%w[north east], ["backup$iron_lion$", "backup'east"]]
-      postgres = described_class.new(spec)
-      db.exec(postgres.install_sql)
+      postgresql = described_class.new(spec)
+      db.exec(postgresql.install_sql)
       sql(<<~SQL)
         CREATE TABLE places (id uuid, north numeric, east numeric,
           "backup$iron_lion$" numeric, "backup'east" numeric, spot text)
       SQL
-      db.exec(postgres.trigger_sql("places"))
+      db.exec(postgresql.trigger_sql("places"))
     end
 
     def insert_place(north:, east:, spot: nil)
@@ -395,7 +395,7 @@ RSpec.describe IronLion::Postgres, :postgres do
 
     it "uninstalls everything" do
       install(format)
-      db.exec(postgres.uninstall_sql)
+      db.exec(postgresql.uninstall_sql)
       count = value("SELECT count(*) FROM pg_proc WHERE proname LIKE 'iron_lion%' AND " \
                     "pronamespace = 'iron_lion_spec'::regnamespace")
       expect(count).to eq("0")

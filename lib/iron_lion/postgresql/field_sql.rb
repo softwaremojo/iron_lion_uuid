@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module IronLion
-  class Postgres
-    # Turns a normalized field hash from Format#to_h into Postgres SQL fragments.
+  class PostgreSQL
+    # Turns a normalized field hash from Format#to_h into PostgreSQL SQL fragments.
     module FieldSql
       extend SqlLiterals
 

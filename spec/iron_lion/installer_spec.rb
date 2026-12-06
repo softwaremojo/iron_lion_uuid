@@ -65,16 +65,16 @@ RSpec.describe IronLion::Installer, :active_record do
       expect(id.to_h).to include(tenant: 7, model: Shop::Order)
     end
 
-    it "numbers single-table inheritance by the base class, in Ruby and Postgres alike" do
+    it "uses the STI base class number in both Ruby and PostgreSQL" do
       from_ruby = format.generate(Shop::Car.new(tenant_id: 1))
-      from_postgres = parse(Shop::Car.create!(tenant_id: 1).id)
+      from_postgresql = parse(Shop::Car.create!(tenant_id: 1).id)
 
       explicit = format.generate(model: Shop::Car, tenant: 1)
 
-      models = [from_ruby.model, from_postgres.model, explicit.model]
+      models = [from_ruby.model, from_postgresql.model, explicit.model]
       expect(models).to all(eq(Shop::Vehicle))
       expect(table.to_h).not_to have_key("Shop::Car")
-      expect(from_postgres.record).to be_a(Shop::Car)
+      expect(from_postgresql.record).to be_a(Shop::Car)
     end
 
     it "fills ids for bulk inserts too" do

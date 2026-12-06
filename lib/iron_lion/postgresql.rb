@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 module IronLion
-  # Generates the SQL that lets Postgres mint the same ids as Ruby, from the
+  # Generates the SQL that lets PostgreSQL mint the same ids as Ruby, from the
   # same format (or its Format#to_h spec hash).
   #
-  #   postgres = IronLion::Postgres.new(IronLion.format)
-  #   execute postgres.install_sql                  # functions + iron_lion_seq
-  #   execute postgres.trigger_sql("orders", model: Order)
+  #   postgresql = IronLion::PostgreSQL.new(IronLion.format)
+  #   execute postgresql.install_sql                  # functions + iron_lion_seq
+  #   execute postgresql.trigger_sql("orders", model: Order)
   #
   # Inserts that leave the id NULL (as ActiveRecord does) get one from a
   # BEFORE INSERT trigger, which reads values from the row the same way the
@@ -21,10 +21,10 @@ module IronLion
   #
   #   iron_lion_uuid(tenant => 7, ...)  mint an id by hand
   #   iron_lion_assign_id()             the trigger function
-  class Postgres
+  class PostgreSQL
     include SqlLiterals
 
-    HELPERS = File.read(File.join(__dir__, "postgres", "helpers.sql")).freeze
+    HELPERS = File.read(File.join(__dir__, "postgresql", "helpers.sql")).freeze
 
     FUNCTIONS = %w[
       iron_lion_uuid iron_lion_assign_id iron_lion_setting iron_lion_missing

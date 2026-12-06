@@ -21,7 +21,7 @@ jobs:
         # Every version iron_lion_uuid.gemspec's required_ruby_version allows.
         ruby: ["3.4", "4.0"]
     services:
-      postgres:
+      postgresql:
         image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
@@ -56,14 +56,14 @@ jobs:
       - run: cargo +stable fmt --check
       - run: cargo +stable test --locked
 
-  # The main ruleset requires a check named `test`. Both the Ruby/Postgres
+  # The main ruleset requires a check named `test`. Both the Ruby/PostgreSQL
   # matrix and the standalone Rust codec must pass.
   test:
     needs: [suite, rust]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Check Ruby/Postgres and Rust passed
+      - name: Check Ruby/PostgreSQL and Rust passed
         env:
           SUITE_RESULT: ${{ needs.suite.result }}
           RUST_RESULT: ${{ needs.rust.result }}

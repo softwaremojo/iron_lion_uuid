@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "IronLion compatibility vectors in Postgres", :postgres do
+RSpec.describe "IronLion compatibility vectors in PostgreSQL", :postgresql do
   def deterministic_encoder(field, parameter)
     bits = field.fetch(:bits)
     name = db.escape_literal(field.fetch(:name).to_s)
@@ -28,7 +28,7 @@ RSpec.describe "IronLion compatibility vectors in Postgres", :postgres do
 
   CompatibilityVectors.each do |name, vector|
     it "encodes #{name} without invoking the public minting function" do
-      db.exec(IronLion::Postgres::HELPERS)
+      db.exec(IronLion::PostgreSQL::HELPERS)
       fields = vector.fetch(:format).fetch(:fields)
       expressions = fields.each_with_index.map do |field, i|
         deterministic_encoder(field, "$#{i + 1}")

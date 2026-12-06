@@ -29,7 +29,7 @@ module IronLion
 
                  create_table :orders, id: :uuid, default: nil do |t|
 
-               Postgres fills the id on insert. Triggers are installed after every
+               PostgreSQL fills the id on insert. Triggers are installed after every
                migration and schema load (or run bin/rails iron_lion:install).
             3. Commit config/iron_lion.yml. Models are numbered in development and
                test; production reads the file and never numbers a model itself.
