@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe IronLion::Installer do
-  it "does nothing on databases other than Postgres" do
+  it "does nothing on databases other than PostgreSQL" do
     sqlite = Data.define(:adapter_name).new("SQLite")
     format = IronLion.define { tenant bits: 4 }
     installer = described_class.new(sqlite, format:)

@@ -158,7 +158,7 @@ bin/rails generate iron_lion:install
 ```
 
 This creates `config/initializers/iron_lion.rb` and `config/iron_lion.yml`.
-On Postgres, tables with a `uuid` primary key and no default receive IronLion ids:
+On PostgreSQL, tables with a `uuid` primary key and no default receive IronLion ids:
 
 ```ruby
 create_table :orders, id: :uuid, default: nil do |t|
@@ -166,21 +166,21 @@ create_table :orders, id: :uuid, default: nil do |t|
 end
 ```
 
-- **Install hooks:** the Railtie reinstalls Postgres functions and triggers
+- **Install hooks:** the Railtie reinstalls PostgreSQL functions and triggers
   after migrations and schema loads (`bin/rails iron_lion:install` runs the
   same step manually and prints a per-table report).
 - **Existing defaults:** tables whose `uuid` primary key has a default such as
   `gen_random_uuid()` are left untouched and noted in the install report.
 - **STI:** subclasses use their `base_class` model number in both Ruby and
-  Postgres; `IronLion.find(id)` still instantiates the subclass.
+  PostgreSQL; `IronLion.find(id)` still instantiates the subclass.
 - **Model table mode:** `config/iron_lion.yml` assigns new models in
   development and test, and is read-only in other environments.
-- **`from:` resolvers:** on eligible Postgres tables, when the format has a
+- **`from:` resolvers:** on eligible PostgreSQL tables, when the format has a
   `from:` field, a `before_create` callback assigns missing ids in Ruby instead
   of relying on the trigger. Raw SQL and `insert_all` bypass the callback;
   the trigger remains installed and reads columns or `iron_lion.<field>` settings.
 
-### Rails without Postgres
+### Rails without PostgreSQL
 
 On other databases, such as SQLite, IronLion does not install a trigger.
 Don't rely on the Rails callback to assign an id. Use a primary key that can
@@ -193,14 +193,14 @@ order.id = IronLion.generate(order).to_s
 order.save!
 ```
 
-## Postgres
+## PostgreSQL
 
-Outside Rails, `IronLion::Postgres` generates the SQL directly:
+Outside Rails, `IronLion::PostgreSQL` generates the SQL directly:
 
 ```ruby
-postgres = IronLion::Postgres.new(IronLion.format)
-execute postgres.install_sql
-execute postgres.trigger_sql("orders", model: Order)
+postgresql = IronLion::PostgreSQL.new(IronLion.format)
+execute postgresql.install_sql
+execute postgresql.trigger_sql("orders", model: Order)
 ```
 
 When an `INSERT` leaves the id column `NULL`, the `BEFORE INSERT` trigger calls
@@ -215,7 +215,7 @@ Field values in the trigger resolve from:
    then `lat`/`lon`. `h3:` accepts hex text or `bigint`.
 2. Model number: an integer `iron_lion_model` column on the row, else the
    number baked into the table's trigger by `trigger_sql`.
-3. Postgres settings (`iron_lion.<field>`), via `ALTER DATABASE` or
+3. PostgreSQL settings (`iron_lion.<field>`), via `ALTER DATABASE` or
    `SET LOCAL`.
 
 If `model:` is supplied, `trigger_sql` requires a model field and checks that
@@ -253,7 +253,7 @@ For new IDs, use `generate`, which chooses counter and random values itself.
 ## Format spec
 
 `Format#to_h` returns a versioned, JSON-serialisable description of the format
-consumed by `IronLion::Postgres` and the Rust crate:
+consumed by `IronLion::PostgreSQL` and the Rust crate:
 
 ```json
 {
@@ -281,13 +281,13 @@ consumed by `IronLion::Postgres` and the Rust crate:
 - The export also carries lookup metadata: `coordinate_methods` (`geohash`),
   `table_path` (file-backed `model`, without table contents), `record_methods`
   in lookup order for resolved fields, and `from: true` for Ruby resolvers.
-  In Postgres, a supplied `coordinate_methods` list replaces the default
+  In PostgreSQL, a supplied `coordinate_methods` list replaces the default
   coordinate pairs. The trigger skips pairs with a missing or NULL column
   and uses the first complete pair. An empty list disables coordinate
   fallback; omitting the key keeps the defaults. After changing the list,
   rerun `install_sql` to update the shared trigger function.
 
-`IronLion::Postgres.new` accepts either a `Format` or this hash (with symbol or
+`IronLion::PostgreSQL.new` accepts either a `Format` or this hash (with symbol or
 string keys, but not both spellings of the same layout key). It validates
 the v1 layout at construction and raises `IronLion::ConfigurationError` for
 malformed layouts. Field widths must fill 122 bits at contiguous offsets,
@@ -299,7 +299,7 @@ on resolved fields when generating row lookup SQL with `install_sql`.
 ## Ordering, uniqueness, and limits
 
 - **Wire format:** RFC 9562 UUIDv8 (122 payload bits around the 4-bit version
-  and 2-bit variant). For canonical, fully resolved inputs, Ruby, Postgres, and
+  and 2-bit variant). For canonical, fully resolved inputs, Ruby, PostgreSQL, and
   Rust pack the same bits (verified by shared vectors in `test_vectors/`).
 - **Timestamp ordering:** ids sort by their leading time field to millisecond
   precision. Within a single millisecond, UUID order depends on bit layout: a
@@ -313,11 +313,11 @@ on resolved fields when generating row lookup SQL with `install_sql`.
   up; it does not guarantee unique IDs or strict UUID order. Explicit timestamps
   bypass both rules. Across processes, uniqueness depends on distinct
   node/application bits and random bits.
-- **Postgres minting:** the counter reads `nextval('iron_lion_seq') % 2^bits`
+- **PostgreSQL minting:** the counter reads `nextval('iron_lion_seq') % 2^bits`
   without locking. Ids are unique across connections while fewer than `2^bits`
   are minted per millisecond; intra-millisecond order is arbitrary.
 - **Backdated ids:** supplying an explicit time value uses random counter bits
-  in both Ruby and Postgres and leaves `iron_lion_seq` untouched.
+  in both Ruby and PostgreSQL and leaves `iron_lion_seq` untouched.
 - **Database scope:** trigger generation targets PostgreSQL only. On other
   databases, call `IronLion.generate` in Ruby.
 
@@ -331,11 +331,11 @@ generator without Ruby or PostgreSQL. See [rust/README.md](rust/README.md).
 
 ```bash
 bundle install
-createdb iron_lion_test   # optional; enables :postgres and :active_record specs
+createdb iron_lion_test   # optional; enables :postgresql and :active_record specs
 bundle exec rake          # RSpec and RuboCop
 ```
 
-Postgres specs use `IRON_LION_TEST_DATABASE_URL` (default
+PostgreSQL specs use `IRON_LION_TEST_DATABASE_URL` (default
 `postgres:///iron_lion_test`) and roll back each example's transaction. Set
 `IRON_LION_REQUIRE_DATABASE=1` to fail instead of skipping when no database is
 reachable.

@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 module IronLion
-  # Installs IronLion into a Postgres database through an ActiveRecord
+  # Installs IronLion into a PostgreSQL database through an ActiveRecord
   # connection: the functions, then an insert trigger on every table that
   # wants IronLion ids.
   #
   # A table wants IronLion ids when its model's primary key is a uuid with no
   # default, which is what `create_table :orders, id: :uuid, default: nil`
   # makes. A uuid key that defaults to gen_random_uuid() keeps its default,
-  # because Postgres fills the default before the trigger can tell the id
+  # because PostgreSQL fills the default before the trigger can tell the id
   # was left out.
   #
   # A `from:` resolver only runs in Ruby, so when the format has one,
@@ -69,13 +69,13 @@ module IronLion
       @models = models
     end
 
-    def postgres? = connection.adapter_name.match?(/postg/i)
+    def postgresql? = connection.adapter_name.match?(/postg/i)
 
     def call
-      return Report.new(installed: [], skipped: []) unless postgres?
+      return Report.new(installed: [], skipped: []) unless postgresql?
 
-      postgres = Postgres.new(format)
-      connection.execute(postgres.install_sql)
+      postgresql = PostgreSQL.new(format)
+      connection.execute(postgresql.install_sql)
 
       installed = []
       skipped = []
@@ -86,7 +86,7 @@ module IronLion
         next skipped << [table, reason] if reason
 
         connection.execute(
-          postgres.trigger_sql(
+          postgresql.trigger_sql(
             table,
             model: (model if model_field?),
             column: connection.primary_key(table)
@@ -99,7 +99,7 @@ module IronLion
     end
 
     def uninstall
-      connection.execute(Postgres.new(format).uninstall_sql) if postgres?
+      connection.execute(PostgreSQL.new(format).uninstall_sql) if postgresql?
     end
 
     private

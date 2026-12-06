@@ -18,7 +18,7 @@ All notable changes to this project are documented here. The format follows
   resolver, then `ENV["IRON_LION_<FIELD>"]`.
 - `IronLion.parse` and `IronLion::Id`, which read every field back and find the
   id's record.
-- Postgres generation: `iron_lion_uuid(...)` and an insert trigger mint the
+- PostgreSQL generation: `iron_lion_uuid(...)` and an insert trigger mint the
   same ids as Ruby.
 - Rails integration: an install generator, triggers that reinstall themselves
   after migrations and schema loads, and model numbers kept in

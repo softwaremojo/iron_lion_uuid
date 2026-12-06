@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module IronLion
-  class Postgres
+  class PostgreSQL
     # Validates the v1 wire layout separately from SQL lookup metadata.
     module LayoutSpec
       HEADER = {

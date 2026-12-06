@@ -2,7 +2,7 @@
 
 module IronLion
   module Kinds
-    # The clock's sequence in Ruby, a shared sequence in Postgres. An explicit
+    # The clock's sequence in Ruby, a shared sequence in PostgreSQL. An explicit
     # time uses random counter bits instead of advancing either sequence.
     class Counter < Generated
       KEYWORD = :counter

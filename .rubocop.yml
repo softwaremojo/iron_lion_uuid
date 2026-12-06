@@ -47,6 +47,9 @@ Metrics/BlockLength:
 # Spec style: examples read as sentences about the library, not one class.
 RSpec/DescribeClass:
   Enabled: false
+RSpec/SpecFilePathFormat:
+  CustomTransform:
+    PostgreSQL: postgresql
 RSpec/MultipleExpectations:
   Enabled: false
 RSpec/ExampleLength:

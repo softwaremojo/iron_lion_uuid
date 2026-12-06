@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module IronLion
-  # SQL quoting for IronLion::Postgres and IronLion::Postgres::FieldSql.
+  # SQL quoting for IronLion::PostgreSQL and IronLion::PostgreSQL::FieldSql.
   module SqlLiterals
     private
 

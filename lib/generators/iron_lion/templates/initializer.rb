@@ -6,7 +6,7 @@
 # its record with IronLion.find(id).
 #
 # Values come from the explicit argument, then the record (tenant_id for
-# tenant), then a `from:` resolver, then ENV["IRON_LION_<FIELD>"]. In Postgres
+# tenant), then a `from:` resolver, then ENV["IRON_LION_<FIELD>"]. In PostgreSQL
 # the row's columns play the record and `iron_lion.<field>` settings play ENV:
 #   ALTER DATABASE <%= Rails.application.class.module_parent_name.underscore %>_production SET iron_lion.node = '1';
 IronLion.configure do

@@ -37,7 +37,7 @@ what is specific to their task; everything here applies to all of them.
 
 ## Testing
 
-- Use your own Postgres database, so parallel sessions don't share one:
+- Use your own PostgreSQL database, so parallel sessions don't share one:
 
   ```bash
   /opt/homebrew/opt/postgresql@17/bin/createdb iron_lion_test_<n>
@@ -46,13 +46,13 @@ what is specific to their task; everything here applies to all of them.
   ```
 
 - `bundle exec rake` (RSpec and RuboCop) must pass. Report whether the
-  `:postgres` and `:active_record` examples ran or were skipped.
+  `:postgresql` and `:active_record` examples ran or were skipped.
 - Anything the suite can't reach (the Railtie, the generator), check by hand in
   a throwaway Rails app outside the repo, and say in the PR what you checked.
 
 ## Merging
 
-- **CI must be green.** The workflow runs `bundle exec rake` against Postgres on
+- **CI must be green.** The workflow runs `bundle exec rake` against PostgreSQL on
   every PR, and again on each merge-queue group.
 - **The orchestrator must have confirmed the acceptance criteria.** Once it
   has, the session queues its own PR with `gh pr merge <n> --squash --auto`.

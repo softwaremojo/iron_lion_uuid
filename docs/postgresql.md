@@ -1,16 +1,17 @@
-# Postgres back end: internals
+# PostgreSQL back end: internals
 
-Read this before changing `lib/iron_lion/postgres.rb`, `lib/iron_lion/postgres/helpers.sql`
-or the `:postgres` specs. The README's PostgreSQL and ordering sections describe
-the public behaviour; this file covers how it is built and what is settled.
+Read this before changing `lib/iron_lion/postgresql.rb`,
+`lib/iron_lion/postgresql/helpers.sql` or the `:postgresql` specs. The README's
+PostgreSQL and ordering sections describe the public behaviour; this file
+covers how it is built and what is settled.
 
 ## Pieces
 
-- `lib/iron_lion/postgres/helpers.sql` holds static helper functions that don't depend on
-  the format.
-- `IronLion::Postgres` (`lib/iron_lion/postgres.rb`) generates the rest from the format:
-  the `iron_lion_uuid(...)` function and the generic `iron_lion_assign_id()` trigger
-  function.
+- `lib/iron_lion/postgresql/helpers.sql` holds static helper functions that
+  don't depend on the format.
+- `IronLion::PostgreSQL` (`lib/iron_lion/postgresql.rb`) generates the rest
+  from the format: the `iron_lion_uuid(...)` function and the generic
+  `iron_lion_assign_id()` trigger function.
 - One trigger function serves every table. Each table's trigger passes the model number
   and the id column as trigger arguments.
 
@@ -40,7 +41,7 @@ and takes random counter bits in both back ends.
 
 ## Scope
 
-The SQL back end is Postgres only. For an eligible Postgres table (a `uuid` primary
+The SQL back end is PostgreSQL only. For an eligible PostgreSQL table (a `uuid` primary
 key with no default), ActiveRecord normally leaves a missing id to the trigger and
 reads it back with `RETURNING`. If the format has a `from:` field, a `before_create`
 callback assigns the missing id in Ruby. Raw SQL and `insert_all` bypass the callback;
@@ -48,9 +49,9 @@ the trigger remains installed for them.
 
 On other databases, there is no IronLion trigger. Instead of relying on a Rails
 callback, call `IronLion.generate(record).to_s` and assign the id before saving,
-as shown in the [Rails README example](../README.md#rails-without-postgres).
+as shown in the [Rails README example](../README.md#rails-without-postgresql).
 
 ## Specs
 
-`:postgres` examples (and `:active_record` ones, for the installer) each run in a
+`:postgresql` examples (and `:active_record` ones, for the installer) each run in a
 transaction that is rolled back, with their own schema, so they can run in any order.
