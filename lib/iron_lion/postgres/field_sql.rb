@@ -28,9 +28,48 @@ module IronLion
           "coalesce(iron_lion_row_model(_row, #{sql_columns(field)}), nullif(TG_ARGV[1], '')::numeric)"
         when :text then "iron_lion_row(_row, #{sql_columns(field)})"
         when :h3 then "iron_lion_row_h3(_row, #{sql_columns(field)})"
-        when :geohash
-          "coalesce(iron_lion_row(_row, #{sql_columns(field)}), iron_lion_row_geohash(_row, #{field[:chars]}))"
+        when :geohash then row_geohash(field)
         end
+      end
+
+      def row_geohash(field)
+        direct = "iron_lion_row(_row, #{sql_columns(field)})"
+        pairs = field.fetch(:coordinate_methods, Geohash::COORDINATE_METHODS)
+        coordinates = coordinate_expressions(field, pairs)
+        return direct if coordinates.empty?
+
+        fallbacks = [direct, *coordinates].join(",\n      ")
+        "coalesce(#{fallbacks})"
+      end
+
+      def coordinate_expressions(field, pairs)
+        unless pairs.is_a?(Array) && pairs.all? { |pair| coordinate_pair?(pair) }
+          raise ConfigurationError,
+                "#{field[:name]} coordinate_methods must be a list of column-name pairs"
+        end
+
+        pairs.map do |pair|
+          latitude, longitude = pair.map { |name| "(_row ->> #{coordinate_key(name)})" }
+          present = "#{latitude} IS NOT NULL AND #{longitude} IS NOT NULL"
+          encode = "iron_lion_geohash(#{latitude}::numeric, " \
+                   "#{longitude}::numeric, #{field[:chars]})"
+          "CASE WHEN #{present} THEN #{encode} END"
+        end
+      end
+
+      def coordinate_pair?(pair)
+        pair.is_a?(Array) && pair.size == 2 && pair.all? do |name|
+          (name.is_a?(String) || name.is_a?(Symbol)) && !name.to_s.empty?
+        end
+      end
+
+      def coordinate_key(name)
+        key = name.to_s
+        return literal(key) unless key.match?(/[\\$]/)
+
+        # A dollar sign must not be able to end the outer function body.
+        escaped = key.gsub(/[\\$]/) { |char| char == "$" ? '\x24' : "\\\\" }
+        "E#{literal(escaped)}"
       end
 
       def encode_expression(field, time_name:, random_offset:)

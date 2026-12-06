@@ -34,6 +34,106 @@ RSpec.describe "Generating and parsing" do
     expect(ids.map(&:to_s).sort).to eq(ids.map(&:to_s))
   end
 
+  it "holds counterless timestamps until wall time catches up" do
+    format = IronLion.define { random bits: 74 }
+    wall = [1000, 1000, 900, 950, 1000, 1001]
+    format.clock.source = -> { wall.shift }
+
+    times = Array.new(wall.size) { format.generate.created_at }
+    held_time = Time.utc(1970, 1, 1, 0, 0, 1)
+    resumed_time = Time.utc(1970, 1, 1, 0, 0, 1.001r)
+
+    expect(times).to eq(([held_time] * 5) + [resumed_time])
+  end
+
+  it "holds a counterless timestamp even before the Unix epoch" do
+    format = IronLion.define { created_at time: 48, epoch: "1960-01-01" }
+    wall = [-1000, -2000]
+    format.clock.source = -> { wall.shift }
+
+    times = Array.new(wall.size) { format.generate.created_at }
+
+    expect(times).to eq([Time.utc(1969, 12, 31, 23, 59, 59)] * 2)
+  end
+
+  it "keeps a counterless format's hold separate from explicit times and other formats" do
+    format = IronLion.define { random bits: 74 }
+    other = IronLion.define { random bits: 74 }
+    wall = 1000
+    source = -> { wall }
+    format.clock.source = source
+    other.clock.source = source
+    first = format.generate
+    wall = 900
+
+    backdated = format.generate(created_at: 800)
+    future = format.generate(created_at: 1100)
+
+    expect(backdated.created_at).to eq(Time.utc(1970, 1, 1, 0, 0, 0.8r))
+    expect(future.created_at).to eq(Time.utc(1970, 1, 1, 0, 0, 1.1r))
+    expect(format.generate.created_at).to eq(first.created_at)
+    expect(other.generate.created_at).to eq(Time.utc(1970, 1, 1, 0, 0, 0.9r))
+    expect(format.clock.now).to eq(900)
+  end
+
+  it "recovers after a counterless mint exceeds the time field" do
+    format = IronLion.define { created_at time: 2 }
+    wall = 1
+    format.clock.source = -> { wall }
+    format.generate
+    wall = 4
+
+    expect { format.generate }.to raise_error(IronLion::OverflowError)
+
+    wall = 2
+    expect(format.generate.created_at).to eq(Time.utc(1970, 1, 1, 0, 0, 0.002r))
+  end
+
+  it "does not hold a timestamp from a failed counterless value resolution" do
+    format = IronLion.define { tenant bits: 20 }
+    wall = 1000
+    format.clock.source = -> { wall }
+    format.generate(tenant: 1)
+    wall = 2000
+
+    expect { format.generate }.to raise_error(IronLion::MissingValueError)
+
+    wall = 1500
+    expect(format.generate(tenant: 1).created_at).to eq(Time.utc(1970, 1, 1, 0, 0, 1.5r))
+  end
+
+  it "lets a counterless resolver mint another ID on the same format" do
+    format = nil
+    nested = nil
+    resolver = lambda {
+      nested = format.generate(tenant: 2)
+      1
+    }
+    format = IronLion.define { tenant bits: 20, from: resolver }
+    wall = [1000, 900]
+    format.clock.source = -> { wall.shift }
+
+    outer = format.generate
+
+    expect([nested.tenant, outer.tenant]).to eq([2, 1])
+    expect(outer.created_at).to eq(nested.created_at)
+  end
+
+  it "orders the sequence but not the UUID when a preceding field decreases" do
+    format = IronLion.define do
+      tenant bits: 20
+      sequence bits: 12
+    end
+    format.clock.source = -> { 1000 }
+
+    first = format.generate(tenant: 2)
+    second = format.generate(tenant: 1)
+
+    expect(second.created_at).to eq(first.created_at)
+    expect([first.sequence, second.sequence]).to eq([0, 1])
+    expect(second.to_i).to be < first.to_i
+  end
+
   it "backdates with an explicit created_at" do
     past = Time.utc(2020, 2, 29, 12, 0, 0.25r)
     id = IronLion.generate(tenant: 1, model: "X", node: 1, created_at: past)

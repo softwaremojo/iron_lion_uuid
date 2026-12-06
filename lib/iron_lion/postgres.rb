@@ -31,7 +31,7 @@ module IronLion
       iron_lion_int_bits
       iron_lion_text_bits iron_lion_h3_bits iron_lion_geohash iron_lion_geohash_bits
       iron_lion_random_bits iron_lion_to_uuid iron_lion_row iron_lion_row_h3
-      iron_lion_row_geohash iron_lion_row_model
+      iron_lion_row_model
     ].freeze
 
     attr_reader :format, :spec
@@ -59,7 +59,9 @@ module IronLion
     end
 
     def uninstall_sql
-      drops = FUNCTIONS.map { "DROP FUNCTION IF EXISTS #{it} CASCADE;" }
+      # Older installs still have the two-argument coordinate lookup helper.
+      names = FUNCTIONS + ["iron_lion_row_geohash(jsonb, integer)"]
+      drops = names.map { "DROP FUNCTION IF EXISTS #{it} CASCADE;" }
       "#{drops.join("\n")}\nDROP SEQUENCE IF EXISTS iron_lion_seq;\n"
     end
 
@@ -139,27 +141,34 @@ module IronLion
     end
 
     def model_id(model)
-      case model
-      when nil then nil
-      when Integer then model
-      else resolve_model_id(model)
-      end
-    end
+      return if model.nil?
 
-    def resolve_model_id(model)
-      field = @spec[:fields].find { it[:kind] == :model } or
+      field = @spec[:fields].find { |entry| entry[:kind] == :model } or
         raise ConfigurationError,
               "this format has no model field, so trigger_sql takes no model:"
 
+      bits = field[:bits]
+      capacity = (1 << bits) - 1
+      id = model.is_a?(Integer) ? model : resolve_model_id(model, field, capacity:)
+      raise InvalidValueError, "trigger_sql needs an integer model id, got #{id.inspect}" unless
+        id.is_a?(Integer)
+      raise OverflowError, "model #{id} does not fit in #{bits} bits (0..#{capacity})" unless
+        id.between?(0, capacity)
+
+      id
+    end
+
+    def resolve_model_id(model, field, capacity:)
       return @format.model_id(model) if @format
 
       path = field[:table_path] or
         raise ConfigurationError,
-              "trigger_sql needs a numeric model id when initialized from a spec without table_path"
+              "trigger_sql needs an integer model id for a spec without table_path"
 
-      name = model.is_a?(Module) ? model.name : model.to_s
       table = ModelTable.new(path, assign: ModelTable.default_assign)
-      table.id_for(name, capacity: (1 << field[:bits]) - 1)
+      return table.id_for_class(model, capacity:) if model.is_a?(Module)
+
+      table.id_for(model.to_s, capacity:)
     end
   end
 end

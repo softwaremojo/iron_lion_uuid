@@ -4,7 +4,7 @@ module IronLion
   # A minted or parsed id. Each format has its own subclass with a reader
   # per field, so `id.tenant` and `id[:tenant]` both work.
   #
-  # Ids compare by their 128-bit value, which is creation order.
+  # IDs compare by their 128-bit value, starting with the encoded timestamp.
   class Id
     include Comparable
 
@@ -29,12 +29,13 @@ module IronLion
     # The record this id belongs to, found through its model field:
     # IronLion.parse(uuid).record # => #<Order id: "01a1…">
     def record
-      unless format.field_names.include?(:model)
+      field = format.model_field
+      unless field
         raise Error,
               "this format has no model field, so an id cannot say which record it names"
       end
 
-      model = self[:model]
+      model = self[field.name]
       return model.find(to_s) if model.respond_to?(:find)
 
       raise Error,

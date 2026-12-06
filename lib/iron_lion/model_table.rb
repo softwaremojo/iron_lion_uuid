@@ -43,6 +43,17 @@ module IronLion
 
     def assign? = @assign
 
+    def id_for_class(model, capacity:)
+      # STI subclasses share a table and take their base class's number.
+      model = model.base_class if model.respond_to?(:base_class)
+      return model.iron_lion_model_id if model.respond_to?(:iron_lion_model_id)
+
+      name = model.name or raise InvalidValueError,
+                                 "#{model.inspect} is anonymous; only named classes get model ids"
+
+      id_for(name, capacity:)
+    end
+
     def id_for(name, capacity: nil)
       name = name.to_s
       @mutex.synchronize do
@@ -123,9 +134,12 @@ module IronLion
     end
 
     def read(text)
-      models = (YAML.safe_load(text) || {}).fetch("models", nil) || {}
+      document = YAML.safe_load(text, filename: path) || {}
+      models = document.fetch("models", nil) || {}
       validate!(models)
       models.freeze
+    rescue Psych::SyntaxError => e
+      raise ConfigurationError, "cannot parse model table YAML: #{e.message}"
     end
 
     def validate!(models)

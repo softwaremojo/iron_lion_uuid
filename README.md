@@ -158,7 +158,7 @@ bin/rails generate iron_lion:install
 ```
 
 This creates `config/initializers/iron_lion.rb` and `config/iron_lion.yml`.
-Tables with a `uuid` primary key and no default receive IronLion ids:
+On Postgres, tables with a `uuid` primary key and no default receive IronLion ids:
 
 ```ruby
 create_table :orders, id: :uuid, default: nil do |t|
@@ -175,10 +175,23 @@ end
   Postgres; `IronLion.find(id)` still instantiates the subclass.
 - **Model table mode:** `config/iron_lion.yml` assigns new models in
   development and test, and is read-only in other environments.
-- **`from:` resolvers:** because `from:` callables run only in Ruby, any format
-  with a `from:` field mints ActiveRecord ids in a `before_create` callback
-  instead of relying on the trigger. The trigger remains installed for raw SQL
-  and `insert_all`, which read columns or `iron_lion.<field>` settings.
+- **`from:` resolvers:** on eligible Postgres tables, when the format has a
+  `from:` field, a `before_create` callback assigns missing ids in Ruby instead
+  of relying on the trigger. Raw SQL and `insert_all` bypass the callback;
+  the trigger remains installed and reads columns or `iron_lion.<field>` settings.
+
+### Rails without Postgres
+
+On other databases, such as SQLite, IronLion does not install a trigger.
+Don't rely on the Rails callback to assign an id. Use a primary key that can
+store a UUID string (for example, `id: :string` on SQLite). Once IronLion is
+configured, generate and assign the id before saving:
+
+```ruby
+order = Order.new(tenant_id: 7)
+order.id = IronLion.generate(order).to_s
+order.save!
+```
 
 ## Postgres
 
@@ -197,12 +210,18 @@ When an `INSERT` leaves the id column `NULL`, the `BEFORE INSERT` trigger calls
 Field values in the trigger resolve from:
 
 1. Row columns matching `record_methods` (e.g. `iron_lion_tenant`, `tenant_id`,
-   `tenant`). `geohash:` also reads `latitude`/`longitude`, `lat`/`lng`, or
-   `lat`/`lon`; `h3:` accepts hex text or `bigint`.
+   `tenant`). If there is no direct geohash value, the trigger tries the
+   coordinate pairs in order: by default `latitude`/`longitude`, `lat`/`lng`,
+   then `lat`/`lon`. `h3:` accepts hex text or `bigint`.
 2. Model number: an integer `iron_lion_model` column on the row, else the
    number baked into the table's trigger by `trigger_sql`.
 3. Postgres settings (`iron_lion.<field>`), via `ALTER DATABASE` or
    `SET LOCAL`.
+
+If `model:` is supplied, `trigger_sql` requires a model field and checks that
+the resolved ID is an integer that fits before it returns SQL. Leave `model:`
+unset when there is no model field. A hash spec without `table_path` accepts
+only integer IDs for `model:`.
 
 Manual generation in SQL:
 
@@ -262,6 +281,11 @@ consumed by `IronLion::Postgres` and the Rust crate:
 - The export also carries lookup metadata: `coordinate_methods` (`geohash`),
   `table_path` (file-backed `model`, without table contents), `record_methods`
   in lookup order for resolved fields, and `from: true` for Ruby resolvers.
+  In Postgres, a supplied `coordinate_methods` list replaces the default
+  coordinate pairs. The trigger skips pairs with a missing or NULL column
+  and uses the first complete pair. An empty list disables coordinate
+  fallback; omitting the key keeps the defaults. After changing the list,
+  rerun `install_sql` to update the shared trigger function.
 
 `IronLion::Postgres.new` accepts either a `Format` or this hash (with symbol or
 string keys, but not both spellings of the same layout key). It validates
@@ -280,11 +304,15 @@ on resolved fields when generating row lookup SQL with `install_sql`.
 - **Timestamp ordering:** ids sort by their leading time field to millisecond
   precision. Within a single millisecond, UUID order depends on bit layout: a
   varying field placed before the counter takes precedence over the counter.
-- **Ruby minting:** with a counter, `(timestamp, sequence)` pairs strictly
-  increase within one process; counter exhaustion or clock rollback borrows the
-  next logical millisecond rather than blocking, so encoded timestamps can lead
-  wall time under sustained bursts. Across processes, uniqueness depends on
-  distinct node/application bits and random bits.
+- **Ruby minting:** with a counter, automatically allocated `(timestamp,
+  sequence)` pairs strictly increase in allocation order on one `Format`
+  instance. On clock rollback, the sequence continues at the held millisecond.
+  When the counter fills, minting borrows the next logical millisecond instead
+  of blocking, so encoded timestamps can lead wall time. Without a counter,
+  minting holds the last successful mint's millisecond until wall time catches
+  up; it does not guarantee unique IDs or strict UUID order. Explicit timestamps
+  bypass both rules. Across processes, uniqueness depends on distinct
+  node/application bits and random bits.
 - **Postgres minting:** the counter reads `nextval('iron_lion_seq') % 2^bits`
   without locking. Ids are unique across connections while fewer than `2^bits`
   are minted per millisecond; intra-millisecond order is arbitrary.
