@@ -1,15 +1,65 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
+# Shared Dependabot setup (see dependabot-setup/README.md): weekly, Monday 04:48 Brisbane,
+# minor and patch grouped per ecosystem, majors one at a time, 3-day cooldown.
 version: 2
 updates:
-  - package-ecosystem: "bundler"
-    directory: "/" # Location of package manifests
+  - package-ecosystem: bundler
+    directory: "/"
     schedule:
-      interval: "weekly"
-  - package-ecosystem: "github-actions"
-    directory: "/" # Location of package manifests
+      interval: weekly
+      day: monday
+      time: "04:48"
+      timezone: Australia/Brisbane
+    open-pull-requests-limit: 20
+    cooldown:
+      default-days: 3
+    # Conventional Commits titles ("chore(deps): …", "chore(deps-dev): …"), which squash
+    # merges turn into main's commit subject.
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      bundler:
+        update-types: [minor, patch]
+      bundler-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
     schedule:
-      interval: "weekly"
+      interval: weekly
+      day: monday
+      time: "04:48"
+      timezone: Australia/Brisbane
+    open-pull-requests-limit: 20
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions:
+        update-types: [minor, patch]
+
+  # The Rust port in rust/ has its own Cargo.lock, and CI tests it with --locked, but nothing
+  # updated it until now. The Bevy benchmark under rust/benchmarks/ is left out on purpose.
+  - package-ecosystem: cargo
+    directory: "/rust"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:48"
+      timezone: Australia/Brisbane
+    open-pull-requests-limit: 20
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      cargo:
+        update-types: [minor, patch]
+      cargo-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
