@@ -18,7 +18,7 @@
         "offset": 48,
         "chars": 1,
         "record_methods": [
-          "iron_lion_code",
+          "ironlion_code",
           "code_id",
           "code"
         ]
@@ -29,7 +29,7 @@
         "bits": 68,
         "offset": 54,
         "record_methods": [
-          "iron_lion_flags",
+          "ironlion_flags",
           "flags_id",
           "flags"
         ]

@@ -16,7 +16,7 @@
         "kind": "value",
         "bits": 121,
         "offset": 1,
-        "record_methods": ["iron_lion_tenant", "tenant_id", "tenant"]
+        "record_methods": ["ironlion_tenant", "tenant_id", "tenant"]
       }
     ]
   },

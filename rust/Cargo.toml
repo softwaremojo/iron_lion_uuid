@@ -1,5 +1,5 @@
 [package]
-name = "iron_lion_uuid"
+name = "ironlion-uuid"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"

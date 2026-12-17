@@ -1,11 +1,11 @@
-use iron_lion_uuid::Format;
+use ironlion_uuid::Format;
 use serde_json::{json, Value};
 
 fn layout() -> Value {
     json!({"spec_version": 1, "version": 8, "payload_bits": 122, "fields": [
         {"name": "created_at", "kind": "time", "bits": 48, "offset": 0, "epoch_ms": 0},
         {"name": "tenant", "kind": "value", "bits": 20, "offset": 48,
-         "record_methods": ["iron_lion_tenant", "tenant_id", "tenant"], "from": true},
+         "record_methods": ["ironlion_tenant", "tenant_id", "tenant"], "from": true},
         {"name": "sequence", "kind": "counter", "bits": 12, "offset": 68},
         {"name": "random", "kind": "random", "bits": 42, "offset": 80}
     ]})

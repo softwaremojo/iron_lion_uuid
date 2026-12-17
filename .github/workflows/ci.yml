@@ -18,14 +18,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every version iron_lion_uuid.gemspec's required_ruby_version allows.
+        # Every version ironlion-uuid.gemspec's required_ruby_version allows.
         ruby: ["3.4", "4.0"]
     services:
       postgresql:
         image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: iron_lion_test
+          POSTGRES_DB: ironlion_test
         ports:
           - 5432:5432
         options: >-
@@ -34,8 +34,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      IRON_LION_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/iron_lion_test
-      IRON_LION_REQUIRE_DATABASE: "1"
+      IRONLION_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ironlion_test
+      IRONLION_REQUIRE_DATABASE: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0

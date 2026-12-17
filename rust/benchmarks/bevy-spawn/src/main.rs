@@ -9,7 +9,7 @@ use std::{
 
 use bevy_ecs::{batching::BatchingStrategy, prelude::*, schedule::SingleThreadedExecutor};
 use bevy_tasks::{ComputeTaskPool, TaskPoolBuilder};
-use iron_lion_uuid::{FieldValue, Format, Generator, Uuid};
+use ironlion_uuid::{FieldValue, Format, Generator, Uuid};
 
 const LAYOUT: &str = r#"{
   "spec_version": 1, "version": 8, "payload_bits": 122,

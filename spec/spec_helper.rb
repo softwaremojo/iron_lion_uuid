@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "iron_lion"
+require "ironlion/uuid"
 require "tmpdir"
 
 Dir[File.join(__dir__, "support", "**", "*.rb")].each { require it }
@@ -12,7 +12,7 @@ module Fixtures
   Car = Struct.new(:model)
 
   class Invoice
-    def self.iron_lion_model_id = 7
+    def self.ironlion_model_id = 7
   end
 end
 
@@ -30,9 +30,9 @@ RSpec.configure do |config|
   config.include EnvHelpers
   config.disable_monkey_patching!
   config.order = :random
-  config.after { IronLion.reset! }
+  config.after { IronLion::UUID.reset! }
   config.around do |example|
     # Keep the developer's real environment from leaking into resolution.
-    with_env(ENV.keys.grep(/\AIRON_LION_/).to_h { [it, nil] }) { example.run }
+    with_env(ENV.keys.grep(/\AIRONLION_/).to_h { [it, nil] }) { example.run }
   end
 end

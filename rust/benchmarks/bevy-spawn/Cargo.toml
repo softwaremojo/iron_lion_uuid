@@ -8,4 +8,4 @@ publish = false
 [dependencies]
 bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std", "multi_threaded"] }
 bevy_tasks = { version = "=0.20.1", default-features = false, features = ["multi_threaded"] }
-iron_lion_uuid = { path = "../.." }
+ironlion-uuid = { path = "../.." }

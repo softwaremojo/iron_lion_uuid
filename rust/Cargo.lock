@@ -123,7 +123,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b42eb4efef1f96510ae1a33b2682562a677d504641e9903a77bf5c666b9013e"
 
 [[package]]
-name = "iron_lion_uuid"
+name = "ironlion-uuid"
 version = "0.1.0"
 dependencies = [
  "getrandom",

@@ -16,7 +16,7 @@ what is specific to their task; everything here applies to all of them.
 ## Picking up an issue
 
 - Only `ready-for-agent` issues with no open blockers are started. Check with
-  `gh api repos/softwaremojo/iron_lion_uuid/issues/<n> --jq .issue_dependencies_summary.blocked_by`;
+  `gh api repos/softwaremojo/ironlion/issues/<n> --jq .issue_dependencies_summary.blocked_by`;
   it should be `0`.
 - Decisions written into an issue, or into its tracking issue, are settled. If
   the issue turns out to be wrong or ambiguous, don't guess: stop and say what
@@ -40,9 +40,9 @@ what is specific to their task; everything here applies to all of them.
 - Use your own PostgreSQL database, so parallel sessions don't share one:
 
   ```bash
-  /opt/homebrew/opt/postgresql@17/bin/createdb iron_lion_test_<n>
-  IRON_LION_TEST_DATABASE_URL=postgres:///iron_lion_test_<n> bundle exec rake
-  /opt/homebrew/opt/postgresql@17/bin/dropdb iron_lion_test_<n>   # when done
+  /opt/homebrew/opt/postgresql@17/bin/createdb ironlion_test_<n>
+  IRONLION_TEST_DATABASE_URL=postgres:///ironlion_test_<n> bundle exec rake
+  /opt/homebrew/opt/postgresql@17/bin/dropdb ironlion_test_<n>   # when done
   ```
 
 - `bundle exec rake` (RSpec and RuboCop) must pass. Report whether the

@@ -3,7 +3,7 @@
 # Examples tagged :active_record run through an ActiveRecord connection to
 # the same test database as :postgresql examples, inside a transaction with its
 # own schema that is rolled back afterwards. Like :postgresql examples they are
-# skipped without a database, or fail when IRON_LION_REQUIRE_DATABASE is set.
+# skipped without a database, or fail when IRONLION_REQUIRE_DATABASE is set.
 module ActiveRecordHelpers
   def self.error = @error
 
@@ -38,7 +38,7 @@ RSpec.configure do |config|
       connection = ActiveRecord::Base.connection
       connection.begin_transaction(joinable: false)
       connection.execute(
-        "CREATE SCHEMA iron_lion_spec; SET LOCAL search_path = iron_lion_spec, public"
+        "CREATE SCHEMA ironlion_spec; SET LOCAL search_path = ironlion_spec, public"
       )
       connection.schema_cache.clear!
       begin

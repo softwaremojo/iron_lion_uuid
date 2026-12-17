@@ -4,7 +4,7 @@ plugins:
   - rubocop-rspec
 
 require:
-  - ./rubocop/cop/iron_lion/raise_library_error
+  - ./rubocop/cop/ironlion/raise_library_error
 
 AllCops:
   TargetRubyVersion: 3.4
@@ -49,7 +49,9 @@ RSpec/DescribeClass:
   Enabled: false
 RSpec/SpecFilePathFormat:
   CustomTransform:
+    IronLion: ironlion
     PostgreSQL: postgresql
+    UUID: uuid
 RSpec/MultipleExpectations:
   Enabled: false
 RSpec/ExampleLength:
@@ -68,13 +70,13 @@ Style/Semicolon:
   Exclude:
     - spec/**/*
 
-# `rescue IronLion::Error` must catch every failure from the public API.
+# `rescue IronLion::UUID::Error` must catch every failure from the public API.
 IronLion/RaiseLibraryError:
   Include:
     - lib/**/*.rb
   # These raise ArgumentError internally on purpose; Resolver converts it
   # into InvalidValueError at the public boundary.
   Exclude:
-    - lib/iron_lion/base36.rb
-    - lib/iron_lion/h3.rb
-    - lib/iron_lion/geohash.rb
+    - lib/ironlion/uuid/base36.rb
+    - lib/ironlion/uuid/h3.rb
+    - lib/ironlion/uuid/geohash.rb
