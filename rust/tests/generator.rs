@@ -4,7 +4,7 @@ use std::{
     thread,
 };
 
-use iron_lion_uuid::{FieldValue::Integer, Format, Generator};
+use ironlion_uuid::{FieldValue::Integer, Format, Generator};
 
 fn format() -> Format {
     Format::from_json(

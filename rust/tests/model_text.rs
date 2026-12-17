@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use iron_lion_uuid::{FieldValue::Integer, Format, Uuid};
+use ironlion_uuid::{FieldValue::Integer, Format, Uuid};
 use serde_json::Value;
 
 fn vector_format(vector: &str) -> Value {
@@ -34,7 +34,7 @@ fn text_layout() -> Value {
 
 #[test]
 fn text_folds_ascii_case_but_rejects_the_unicode_kelvin_sign() {
-    use iron_lion_uuid::FieldValue::Text;
+    use ironlion_uuid::FieldValue::Text;
 
     let format = Format::from_json(&text_layout().to_string()).unwrap();
     let mut fields = BTreeMap::from([
@@ -82,7 +82,7 @@ fn text_declarations_require_precision_and_its_exact_width() {
 
 #[test]
 fn text_encoding_rejects_invalid_values() {
-    use iron_lion_uuid::FieldValue::Text;
+    use ironlion_uuid::FieldValue::Text;
 
     let format = Format::from_json(&text_layout().to_string()).unwrap();
     let mut fields = BTreeMap::from([

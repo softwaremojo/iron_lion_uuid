@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use iron_lion_uuid::{FieldValue::Integer, Format, Uuid};
+use ironlion_uuid::{FieldValue::Integer, Format, Uuid};
 
 fn format() -> Format {
     Format::from_json(
@@ -13,7 +13,7 @@ fn format() -> Format {
     .unwrap()
 }
 
-fn inputs() -> BTreeMap<String, iron_lion_uuid::FieldValue> {
+fn inputs() -> BTreeMap<String, ironlion_uuid::FieldValue> {
     BTreeMap::from([
         ("stamp".into(), Integer(-10)),
         ("tenant".into(), Integer(7)),

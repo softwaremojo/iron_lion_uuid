@@ -4,23 +4,30 @@ A Ruby library, PostgreSQL trigger generator, and standalone Rust crate for
 structured, time-sortable RFC 9562 UUIDv8 identifiers.
 
 ```ruby
-IronLion.configure do
+IronLion::UUID.configure do
   tenant   bits: 20
   model    bits: 10
   node     bits: 10
   sequence bits: 12
 end
 
-id = IronLion.generate(order)
+id = IronLion::UUID.generate(order)
 
-IronLion.parse(id.to_s)
-# => #<IronLion::Id 01a1e923-e9f8-8010-9cc0-10d400348597
+IronLion::UUID.parse(id.to_s)
+# => #<IronLion::UUID::Id 01a1e923-e9f8-8010-9cc0-10d400348597
 #      created_at=2026-11-17 10:53:27.416 UTC tenant=4211 model=Order node=53 sequence=0>
+```
+
+## Installation
+
+```ruby
+gem "ironlion-uuid" # Gemfile; Bundler requires it for you
+require "ironlion/uuid" # anywhere else
 ```
 
 ## Format
 
-An application configures one 122-bit payload layout with `IronLion.configure`.
+An application configures one 122-bit payload layout with `IronLion::UUID.configure`.
 Fields are laid out from most significant to least significant bit in
 declaration order.
 
@@ -31,7 +38,7 @@ declaration order.
 
 ```ruby
 # config/initializers/iron_lion.rb
-IronLion.configure do
+IronLion::UUID.configure do
   created_at bits: 44, epoch: "2026-01-01"
   tenant     bits: 20
   model      bits: 10
@@ -74,7 +81,7 @@ Each declaration names a field and selects its kind and width by keyword:
   0.6 km; `7` = 35 bits / ~153 m; `8` = 40 bits / ~38 m × 19 m; `9` = 45 bits /
   ~4.8 m). Accepts a geohash string, `[lat, lon]`, `{lat:, lon:}`, or an object
   responding to `latitude`/`longitude`, `lat`/`lng`, or `lat`/`lon`. Decodes to
-  an `IronLion::Location` (cell centre with `lat`, `lon`, `to_a`, `geohash`,
+  an `IronLion::UUID::Location` (cell centre with `lat`, `lon`, `to_a`, `geohash`,
   and `latitude_error`/`longitude_error`).
 
 ### Built-in names
@@ -91,8 +98,8 @@ When declared with `bits:`, four field names carry built-in kinds:
 ## Generating ids
 
 ```ruby
-IronLion.generate(order)
-IronLion.generate(model: "Order", tenant: 7)
+IronLion::UUID.generate(order)
+IronLion::UUID.generate(model: "Order", tenant: 7)
 ```
 
 For each resolved field, IronLion takes the first non-`nil` value from:
@@ -106,7 +113,7 @@ For each resolved field, IronLion takes the first non-`nil` value from:
    or `from: ->(record) { ... }`).
 4. `ENV["IRON_LION_<FIELD>"]`.
 
-If no source provides a value, `IronLion::MissingValueError` is raised listing
+If no source provides a value, `IronLion::UUID::MissingValueError` is raised listing
 each checked source.
 
 An explicit time argument (e.g. `created_at:`) backdates the id; counter and
@@ -115,7 +122,7 @@ random fields cannot be supplied directly.
 ## Parsing and lookup
 
 ```ruby
-id = IronLion.parse(params[:id]) # accepts hyphens, braces, urn:uuid:, any case
+id = IronLion::UUID.parse(params[:id]) # accepts hyphens, braces, urn:uuid:, any case
 id.created_at # => 2026-11-17 10:53:27.416 UTC
 id.model      # => Order
 id[:tenant]   # => 4211
@@ -126,10 +133,10 @@ id.to_s
 `parse` uses the configured format unless `format:` is passed explicitly:
 
 ```ruby
-IronLion.parse(raw, format: IronLion.define { shard bits: 74 })
+IronLion::UUID.parse(raw, format: IronLion::UUID.define { shard bits: 74 })
 ```
 
-When the format has a `model` field, `IronLion.find(raw)` (or `id.record`)
+When the format has a `model` field, `IronLion::UUID.find(raw)` (or `id.record`)
 loads the ActiveRecord row using the decoded model class.
 
 ## Models
@@ -147,8 +154,8 @@ models:
 ```
 
 Numbers are assigned on first use and never reused. Pass
-`IronLion::ModelTable.new(path, assign: false)` in read-only environments so
-unknown models raise `IronLion::UnknownModelError`. A class may override its
+`IronLion::UUID::ModelTable.new(path, assign: false)` in read-only environments so
+unknown models raise `IronLion::UUID::UnknownModelError`. A class may override its
 number by defining `.iron_lion_model_id`.
 
 ## Rails
@@ -172,7 +179,7 @@ end
 - **Existing defaults:** tables whose `uuid` primary key has a default such as
   `gen_random_uuid()` are left untouched and noted in the install report.
 - **STI:** subclasses use their `base_class` model number in both Ruby and
-  PostgreSQL; `IronLion.find(id)` still instantiates the subclass.
+  PostgreSQL; `IronLion::UUID.find(id)` still instantiates the subclass.
 - **Model table mode:** `config/iron_lion.yml` assigns new models in
   development and test, and is read-only in other environments.
 - **`from:` resolvers:** on eligible PostgreSQL tables, when the format has a
@@ -189,16 +196,16 @@ configured, generate and assign the id before saving:
 
 ```ruby
 order = Order.new(tenant_id: 7)
-order.id = IronLion.generate(order).to_s
+order.id = IronLion::UUID.generate(order).to_s
 order.save!
 ```
 
 ## PostgreSQL
 
-Outside Rails, `IronLion::PostgreSQL` generates the SQL directly:
+Outside Rails, `IronLion::UUID::PostgreSQL` generates the SQL directly:
 
 ```ruby
-postgresql = IronLion::PostgreSQL.new(IronLion.format)
+postgresql = IronLion::UUID::PostgreSQL.new(IronLion::UUID.format)
 execute postgresql.install_sql
 execute postgresql.trigger_sql("orders", model: Order)
 ```
@@ -235,7 +242,7 @@ installed functions and `iron_lion_seq`. Requires PostgreSQL 13+ (for
 
 ## Deterministic encoding
 
-Use `Format#encode` to pack fully resolved field values into an `IronLion::Id`
+Use `Format#encode` to pack fully resolved field values into an `IronLion::UUID::Id`
 without minting an ID. Supply every field, including the timestamp, counter,
 and any implicit trailing `random` field. Pass a `Time` or integer Unix
 milliseconds for the timestamp, integers for `bits:` and model fields, and
@@ -244,7 +251,7 @@ resolve records, read the clock or environment, draw random bits, or call
 `from:` resolvers.
 
 ```ruby
-format = IronLion.define { sequence counter: 12 }
+format = IronLion::UUID.define { sequence counter: 12 }
 id = format.encode(created_at: 1_700_000_000_000, sequence: 3, random: 0)
 ```
 
@@ -253,7 +260,7 @@ For new IDs, use `generate`, which chooses counter and random values itself.
 ## Format spec
 
 `Format#to_h` returns a versioned, JSON-serialisable description of the format
-consumed by `IronLion::PostgreSQL` and the Rust crate:
+consumed by `IronLion::UUID::PostgreSQL` and the Rust crate:
 
 ```json
 {
@@ -287,9 +294,9 @@ consumed by `IronLion::PostgreSQL` and the Rust crate:
   fallback; omitting the key keeps the defaults. After changing the list,
   rerun `install_sql` to update the shared trigger function.
 
-`IronLion::PostgreSQL.new` accepts either a `Format` or this hash (with symbol or
+`IronLion::UUID::PostgreSQL.new` accepts either a `Format` or this hash (with symbol or
 string keys, but not both spellings of the same layout key). It validates
-the v1 layout at construction and raises `IronLion::ConfigurationError` for
+the v1 layout at construction and raises `IronLion::UUID::ConfigurationError` for
 malformed layouts. Field widths must fill 122 bits at contiguous offsets,
 with exactly one leading time field, at most one counter, and widths matching
 the declared text or spatial precision.
@@ -319,7 +326,7 @@ on resolved fields when generating row lookup SQL with `install_sql`.
 - **Backdated ids:** supplying an explicit time value uses random counter bits
   in both Ruby and PostgreSQL and leaves `iron_lion_seq` untouched.
 - **Database scope:** trigger generation targets PostgreSQL only. On other
-  databases, call `IronLion.generate` in Ruby.
+  databases, call `IronLion::UUID.generate` in Ruby.
 
 ## Rust crate
 

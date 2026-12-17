@@ -2,14 +2,14 @@
 
 # Your organisation's one IronLion format: what every id carries, most
 # significant first. A 48-bit created_at leads and leftover bits become random,
-# so neither needs declaring. Decode any id with IronLion.parse(id), or fetch
-# its record with IronLion.find(id).
+# so neither needs declaring. Decode any id with IronLion::UUID.parse(id), or fetch
+# its record with IronLion::UUID.find(id).
 #
 # Values come from the explicit argument, then the record (tenant_id for
 # tenant), then a `from:` resolver, then ENV["IRON_LION_<FIELD>"]. In PostgreSQL
 # the row's columns play the record and `iron_lion.<field>` settings play ENV:
 #   ALTER DATABASE <%= Rails.application.class.module_parent_name.underscore %>_production SET iron_lion.node = '1';
-IronLion.configure do
+IronLion::UUID.configure do
   model    bits: 10  # 1,024 models, numbered in config/iron_lion.yml
 
   # tenant   bits: 20  # read from each record's tenant_id

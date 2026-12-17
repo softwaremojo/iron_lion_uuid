@@ -12,7 +12,7 @@ random fields automatically.
 
 ```rust
 use std::{collections::BTreeMap, sync::Arc};
-use iron_lion_uuid::{FieldValue::Integer, Format, Generator};
+use ironlion_uuid::{FieldValue::Integer, Format, Generator};
 
 let format = Format::from_json(r#"{
   "spec_version": 1, "version": 8, "payload_bits": 122,
@@ -27,7 +27,7 @@ let generator = Arc::new(Generator::new(format.clone())?);
 let id = generator.mint(&BTreeMap::from([("tenant".into(), Integer(7))]))?;
 
 assert_eq!(format.decode(id)?["tenant"], Integer(7));
-# Ok::<(), iron_lion_uuid::Error>(())
+# Ok::<(), ironlion_uuid::Error>(())
 ```
 
 Automatic minting requires a `counter` field in the layout; counterless layouts
@@ -41,7 +41,7 @@ PostgreSQL. The codec never reads the clock or draws randomness.
 
 ```rust
 use std::collections::BTreeMap;
-use iron_lion_uuid::{FieldValue::Integer, Format};
+use ironlion_uuid::{FieldValue::Integer, Format};
 
 let format = Format::from_json(r#"{
   "spec_version": 1, "version": 8, "payload_bits": 122,
@@ -60,7 +60,7 @@ let fields = BTreeMap::from([
 
 let uuid = format.encode(&fields)?;
 assert_eq!(format.decode(uuid)?, fields);
-# Ok::<(), iron_lion_uuid::Error>(())
+# Ok::<(), ironlion_uuid::Error>(())
 ```
 
 ## Field values

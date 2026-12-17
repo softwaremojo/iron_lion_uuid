@@ -45,7 +45,7 @@ module PostgreSQLHelpers
   def value(statement, *params) = sql(statement, *params).dig(0, 0)
 
   def install(format)
-    db.exec(IronLion::PostgreSQL.new(format).install_sql)
+    db.exec(IronLion::UUID::PostgreSQL.new(format).install_sql)
   end
 end
 

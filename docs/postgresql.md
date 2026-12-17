@@ -1,15 +1,15 @@
 # PostgreSQL back end: internals
 
-Read this before changing `lib/iron_lion/postgresql.rb`,
-`lib/iron_lion/postgresql/helpers.sql` or the `:postgresql` specs. The README's
+Read this before changing `lib/ironlion/uuid/postgresql.rb`,
+`lib/ironlion/uuid/postgresql/helpers.sql` or the `:postgresql` specs. The README's
 PostgreSQL and ordering sections describe the public behaviour; this file
 covers how it is built and what is settled.
 
 ## Pieces
 
-- `lib/iron_lion/postgresql/helpers.sql` holds static helper functions that
+- `lib/ironlion/uuid/postgresql/helpers.sql` holds static helper functions that
   don't depend on the format.
-- `IronLion::PostgreSQL` (`lib/iron_lion/postgresql.rb`) generates the rest
+- `IronLion::UUID::PostgreSQL` (`lib/ironlion/uuid/postgresql.rb`) generates the rest
   from the format: the `iron_lion_uuid(...)` function and the generic
   `iron_lion_assign_id()` trigger function.
 - One trigger function serves every table. Each table's trigger passes the model number
@@ -48,7 +48,7 @@ callback assigns the missing id in Ruby. Raw SQL and `insert_all` bypass the cal
 the trigger remains installed for them.
 
 On other databases, there is no IronLion trigger. Instead of relying on a Rails
-callback, call `IronLion.generate(record).to_s` and assign the id before saving,
+callback, call `IronLion::UUID.generate(record).to_s` and assign the id before saving,
 as shown in the [Rails README example](../README.md#rails-without-postgresql).
 
 ## Specs

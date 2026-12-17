@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every version iron_lion_uuid.gemspec's required_ruby_version allows.
+        # Every version ironlion-uuid.gemspec's required_ruby_version allows.
         ruby: ["3.4", "4.0"]
     services:
       postgresql:

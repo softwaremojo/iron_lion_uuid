@@ -16,7 +16,7 @@ what is specific to their task; everything here applies to all of them.
 ## Picking up an issue
 
 - Only `ready-for-agent` issues with no open blockers are started. Check with
-  `gh api repos/softwaremojo/iron_lion_uuid/issues/<n> --jq .issue_dependencies_summary.blocked_by`;
+  `gh api repos/softwaremojo/ironlion/issues/<n> --jq .issue_dependencies_summary.blocked_by`;
   it should be `0`.
 - Decisions written into an issue, or into its tracking issue, are settled. If
   the issue turns out to be wrong or ambiguous, don't guess: stop and say what

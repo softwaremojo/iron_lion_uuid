@@ -609,7 +609,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "iron_lion_uuid"
+name = "ironlion-bevy-spawn"
+version = "0.1.0"
+dependencies = [
+ "bevy_ecs",
+ "bevy_tasks",
+ "ironlion-uuid",
+]
+
+[[package]]
+name = "ironlion-uuid"
 version = "0.1.0"
 dependencies = [
  "getrandom",
@@ -617,15 +626,6 @@ dependencies = [
  "serde",
  "serde_json",
  "uuid",
-]
-
-[[package]]
-name = "ironlion-bevy-spawn"
-version = "0.1.0"
-dependencies = [
- "bevy_ecs",
- "bevy_tasks",
- "iron_lion_uuid",
 ]
 
 [[package]]

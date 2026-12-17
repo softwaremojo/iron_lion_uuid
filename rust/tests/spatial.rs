@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use iron_lion_uuid::{
+use ironlion_uuid::{
     FieldValue::{Integer, Text},
     Format, Uuid,
 };
@@ -37,7 +37,7 @@ fn spatial_layout_rejects_missing_out_of_range_and_inconsistent_precision() {
     }
 }
 
-fn inputs() -> BTreeMap<String, iron_lion_uuid::FieldValue> {
+fn inputs() -> BTreeMap<String, ironlion_uuid::FieldValue> {
     BTreeMap::from([
         ("created_at".into(), Integer(1767225600000)),
         ("cell".into(), Text("8828308281fffff".into())),

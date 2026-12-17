@@ -4,14 +4,15 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-IronLion (gem `iron_lion_uuid`, namespace `IronLion`) generates time-sortable
+IronLion is an umbrella name, like Rails' active* gems. This gem, `ironlion-uuid`
+(`require "ironlion/uuid"`, namespace `IronLion::UUID`), generates time-sortable
 UUIDv8s whose payload encodes facts a support developer needs: creation time,
 model, node, tenant, and so on. The readers are developers debugging and app
 code, not SQL. See README.md for the public API.
 
 ## Design commitments
 
-- **One format per organisation**, set with `IronLion.configure`. `parse` never
+- **One format per organisation**, set with `IronLion::UUID.configure`. `parse` never
   guesses: it uses the configured format, or one passed as `format:` for debugging.
 - **Always time-sortable.** A single time field leads every format (implied
   `created_at`, 48 bits of milliseconds).
@@ -31,7 +32,7 @@ code, not SQL. See README.md for the public API.
 
 ## Layout
 
-Most files in `lib/iron_lion/` are named for what they do. The ones that aren't:
+Most files in `lib/ironlion/uuid/` are named for what they do. The ones that aren't:
 
 - `declaration.rb`: DSL line parsing and whole-format arrangement; `builder.rb` is the
   BasicObject DSL receiver
@@ -46,7 +47,7 @@ Most files in `lib/iron_lion/` are named for what they do. The ones that aren't:
   `kinds.rb`. Use `Resolved` for bit-sized inputs or `Sized` for
   precision-sized inputs, set `KEYWORD` and `SPEC_KIND`, and implement the
   Ruby encoding and decoding. `Value` and `Text` are examples of the two paths.
-- `postgresql/field_sql.rb`: `IronLion::PostgreSQL::FieldSql` generates SQL
+- `postgresql/field_sql.rb`: `IronLion::UUID::PostgreSQL::FieldSql` generates SQL
   fragments from normalized field hashes in the `Format#to_h` spec. When
   adding a kind, update `FieldSql` to recognize its `SPEC_KIND` and generate
   its encoding SQL, plus its SQL type and row expression where applicable.
@@ -78,7 +79,7 @@ License: MIT.
 
 ## Agent skills
 
-- Issues: GitHub Issues for softwaremojo/iron_lion_uuid, via the gh CLI. See `docs/agents/issue-tracker.md`.
+- Issues: GitHub Issues for softwaremojo/ironlion, via the gh CLI. See `docs/agents/issue-tracker.md`.
 - Triage labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
 - Domain docs: single-context, `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.
 - Workflow: one session per `ready-for-agent` issue, coordinated by an orchestrator

@@ -68,8 +68,8 @@ cargo test --locked --manifest-path rust/Cargo.toml
   createdb "$db" || exit 1
   trap 'dropdb "$db"' EXIT
   IRON_LION_TEST_DATABASE_URL="postgres:///$db" IRON_LION_REQUIRE_DATABASE=1 \
-    bundle exec rspec spec/iron_lion/compatibility_vectors_spec.rb \
-      spec/iron_lion/postgresql_vectors_spec.rb
+    bundle exec rspec spec/ironlion/uuid/compatibility_vectors_spec.rb \
+      spec/ironlion/uuid/postgresql_vectors_spec.rb
 )
 ```
 

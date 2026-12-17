@@ -2,7 +2,7 @@
 
 source "https://rubygems.org"
 
-# Specify your gem's dependencies in iron_lion_uuid.gemspec
+# Specify your gem's dependencies in ironlion-uuid.gemspec
 gemspec
 
 gem "bigdecimal"
