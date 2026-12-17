@@ -139,7 +139,7 @@ RSpec.describe "Defining a format" do
 
   describe "#to_h back-end contract" do
     let(:contract_fields) do
-      table = IronLion::UUID::ModelTable.new("config/iron_lion.yml")
+      table = IronLion::UUID::ModelTable.new("config/ironlion.yml")
       format = IronLion::UUID.define do
         created_at time: 44, epoch: "2026-01-01"
         tenant     bits: 12, from: -> { 7 }
@@ -156,12 +156,12 @@ RSpec.describe "Defining a format" do
        "with lookup methods and from: markers" do
       expect(contract_fields[:tenant]).to eq(
         name: :tenant, kind: :value, bits: 12, offset: 44,
-        record_methods: %w[iron_lion_tenant tenant_id tenant], from: true
+        record_methods: %w[ironlion_tenant tenant_id tenant], from: true
       )
       expect(contract_fields[:model]).to eq(
         name: :model, kind: :model, bits: 8, offset: 56,
-        table_path: "config/iron_lion.yml",
-        record_methods: %w[iron_lion_model]
+        table_path: "config/ironlion.yml",
+        record_methods: %w[ironlion_model]
       )
       expect(contract_fields[:sequence]).to eq(
         name: :sequence, kind: :counter, bits: 8, offset: 113
@@ -175,13 +175,13 @@ RSpec.describe "Defining a format" do
        "with their precision and lookup methods" do
       expect(contract_fields[:subdomain]).to include(
         kind: :text, chars: 3,
-        record_methods: %w[iron_lion_subdomain subdomain_id subdomain]
+        record_methods: %w[ironlion_subdomain subdomain_id subdomain]
       )
       expect(contract_fields[:cell]).to include(
-        kind: :h3, resolution: 2, record_methods: %w[iron_lion_cell cell]
+        kind: :h3, resolution: 2, record_methods: %w[ironlion_cell cell]
       )
       expect(contract_fields[:spot]).to include(
-        kind: :geohash, chars: 4, record_methods: %w[iron_lion_spot spot],
+        kind: :geohash, chars: 4, record_methods: %w[ironlion_spot spot],
         coordinate_methods: [%w[latitude longitude], %w[lat lng], %w[lat lon]]
       )
     end

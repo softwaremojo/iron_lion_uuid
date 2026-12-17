@@ -5,10 +5,10 @@ module IronLion
     # Finds the value for a field, taking the first source that answers:
     #
     #   1. generate(tenant: 7)                      explicit
-    #   2. record.iron_lion_tenant, #tenant_id, #tenant
+    #   2. record.ironlion_tenant, #tenant_id, #tenant
     #                                               the record being identified
     #   3. tenant bits: 20, from: -> { ... }        a resolver in the format
-    #   4. ENV["IRON_LION_TENANT"]                  the environment
+    #   4. ENV["IRONLION_TENANT"]                  the environment
     #
     # nil never counts as an answer: it means "ask the next source".
     module Resolver
@@ -24,7 +24,7 @@ module IronLion
         field.behavior.encode_checked(field, value)
       end
 
-      def env_key(field) = "IRON_LION_#{field.name.upcase}"
+      def env_key(field) = "IRONLION_#{field.name.upcase}"
 
       def from_record(field, record)
         return if record.nil?

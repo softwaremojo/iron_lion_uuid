@@ -26,7 +26,7 @@ RSpec.describe IronLion::UUID::Format, "#encode" do
 
   %i[created_at tenant node model sequence random].each do |field|
     it "requires #{field} explicitly" do
-      with_env("IRON_LION_NODE" => "5") do
+      with_env("IRONLION_NODE" => "5") do
         expect { format.encode(**values.except(field)) }
           .to raise_error(IronLion::UUID::MissingValueError, /\b#{field}\b/)
       end

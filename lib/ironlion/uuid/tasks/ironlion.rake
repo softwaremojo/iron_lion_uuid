@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-namespace :iron_lion do
+namespace :ironlion do
   desc "Install IronLion's PostgreSQL functions and id triggers " \
        "(runs after every migration)"
   task install: :environment do

@@ -19,7 +19,7 @@ module IronLion
 
         def model_number? = true
         def spec_options = table.path ? { table_path: table.path } : {}
-        def record_methods(name) = ["iron_lion_#{name}"]
+        def record_methods(name) = ["ironlion_#{name}"]
         def record_fallback(record) = record.class
         def decode(raw) = table.model_for(raw)
 

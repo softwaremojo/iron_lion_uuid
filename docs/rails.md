@@ -1,18 +1,18 @@
 # Rails integration: internals
 
 Read this before changing `lib/ironlion/uuid/railtie.rb`, `lib/ironlion/uuid/installer.rb`,
-`lib/ironlion/uuid/record_ids.rb`, `tasks/iron_lion.rake` or `lib/generators/iron_lion/`.
+`lib/ironlion/uuid/record_ids.rb`, `tasks/ironlion.rake` or `lib/generators/ironlion/`.
 README.md § Rails describes the behaviour users see; this file covers how it is wired.
 
 ## Wiring
 
-- `IronLion::UUID::Railtie` points the default model table at `config/iron_lion.yml`. It may
+- `IronLion::UUID::Railtie` points the default model table at `config/ironlion.yml`. It may
   assign new numbers only when `Rails.env.local?`.
 - The Railtie prepends `IronLion::UUID::DatabaseTasks` to ActiveRecord's DatabaseTasks, so
   `migrate` and `load_schema` rerun `IronLion::UUID::Installer`.
 - On PostgreSQL, `IronLion::UUID::Installer` installs the functions and adds a trigger to
   each model table whose primary key is a `uuid` with no default. That rule lives
-  in `Installer.iron_lion_table?`.
+  in `Installer.ironlion_table?`.
 - On those tables, when the format has any `from:` field, `IronLion::UUID::RecordIds`
   (included into `ActiveRecord::Base` by the Railtie) assigns missing ids in Ruby
   before create, because the trigger can't run Ruby resolvers. Raw SQL and
@@ -23,8 +23,8 @@ README.md § Rails describes the behaviour users see; this file covers how it is
   and assign the id before saving; see the
   [Rails README example](../README.md#rails-without-postgresql).
 - `Id#record` and `IronLion::UUID.find` fetch an id's row through its model field.
-- The generator (`lib/generators/iron_lion/`) writes the initializer and
-  `config/iron_lion.yml`.
+- The generator (`lib/generators/ironlion/`) writes the initializer and
+  `config/ironlion.yml`.
 
 ## Checking end to end
 

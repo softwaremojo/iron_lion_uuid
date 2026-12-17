@@ -5,7 +5,7 @@ module IronLion
     module Kinds
       # Spatial values are read directly, without trying a foreign-key reader.
       class Spatial < Sized
-        def record_methods(name) = ["iron_lion_#{name}", name.to_s]
+        def record_methods(name) = ["ironlion_#{name}", name.to_s]
 
         private
 

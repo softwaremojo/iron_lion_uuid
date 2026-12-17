@@ -25,14 +25,14 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
 
   def mint(**args)
     call = args.map { |name, _| "#{name} => $#{args.keys.index(name) + 1}" }.join(", ")
-    value("SELECT iron_lion_uuid(#{call})", *args.values)
+    value("SELECT ironlion_uuid(#{call})", *args.values)
   end
 
   def decoded(uuid, with: format) = IronLion::UUID.parse(uuid, format: with)
 
   def comparable(id) = id.to_h.except(:created_at, :sequence, :random)
 
-  describe "iron_lion_uuid()" do
+  describe "ironlion_uuid()" do
     before { install(format) }
 
     it "mints ids that Ruby decodes field for field" do
@@ -49,7 +49,7 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
       expect(from_postgresql).to eq(from_ruby)
     end
 
-    it "stamps the database clock and counts with iron_lion_seq" do
+    it "stamps the database clock and counts with ironlion_seq" do
       before = Time.now
       ids = Array.new(50) { decoded(mint(tenant: 1, model: 1, node: 1, subdomain: "a")) }
       expect(ids.first.created_at).to be_between(Time.at(before.to_i), Time.now + 1)
@@ -60,26 +60,26 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
     it "backdates with created_at" do
       past = Time.utc(2020, 2, 29, 12, 0, 0.25r)
       uuid = value(
-        "SELECT iron_lion_uuid(tenant => 1, model => 1, node => 1, subdomain => 'a', created_at => $1)",
+        "SELECT ironlion_uuid(tenant => 1, model => 1, node => 1, subdomain => 'a', created_at => $1)",
         past.iso8601(3)
       )
 
       expect(decoded(uuid).created_at).to eq(past)
     end
 
-    it "takes a random counter for an explicit created_at, leaving iron_lion_seq alone" do
+    it "takes a random counter for an explicit created_at, leaving ironlion_seq alone" do
       mint(tenant: 1, model: 1, node: 1, subdomain: "a")
-      sequence_state = -> { sql("SELECT last_value, is_called FROM iron_lion_seq") }
+      sequence_state = -> { sql("SELECT last_value, is_called FROM ironlion_seq") }
       before = sequence_state.call
 
       value(
-        "SELECT iron_lion_uuid(tenant => 1, model => 1, node => 1, subdomain => 'a', created_at => now())"
+        "SELECT ironlion_uuid(tenant => 1, model => 1, node => 1, subdomain => 'a', created_at => now())"
       )
       expect(sequence_state.call).to eq(before)
     end
 
-    it "falls back to iron_lion.* settings, the database's ENV" do
-      sql("SET LOCAL iron_lion.node = '53'; SET LOCAL iron_lion.tenant = '9'")
+    it "falls back to ironlion.* settings, the database's ENV" do
+      sql("SET LOCAL ironlion.node = '53'; SET LOCAL ironlion.tenant = '9'")
       expect(decoded(mint(model: 1, subdomain: "a")).to_h).to include(node: 53, tenant: 9)
     end
 
@@ -132,7 +132,7 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
     before { install(small) }
 
     it "keeps 2^bits consecutive ids distinct, though the counter wraps" do
-      ids = sql("SELECT iron_lion_uuid(node => 1) FROM generate_series(1, 16)").flatten
+      ids = sql("SELECT ironlion_uuid(node => 1) FROM generate_series(1, 16)").flatten
       expect(ids.uniq.size).to eq(16)
     end
   end
@@ -174,7 +174,7 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
 
       points.each do |latitude, longitude|
         ruby = ruby_geohash(latitude, longitude)
-        query = "SELECT iron_lion_geohash($1, $2, 11)"
+        query = "SELECT ironlion_geohash($1, $2, 11)"
 
         expect(value(query, latitude, longitude)).to eq(ruby)
       end
@@ -209,7 +209,7 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
         "CREATE TABLE orders (id uuid PRIMARY KEY, tenant_id bigint, subdomain text, note text)"
       )
       db.exec(postgresql.trigger_sql("orders", model: "Order"))
-      sql("SET LOCAL iron_lion.node = '53'")
+      sql("SET LOCAL ironlion.node = '53'")
     end
 
     def insert(columns)
@@ -242,26 +242,26 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
       expect(table.to_h).to eq("Order" => 1)
     end
 
-    it "prefers iron_lion_<field>, then <field>_id, then <field>" do
+    it "prefers ironlion_<field>, then <field>_id, then <field>" do
       sql(
-        "CREATE TABLE things (id uuid PRIMARY KEY, iron_lion_tenant int, tenant_id int, subdomain text)"
+        "CREATE TABLE things (id uuid PRIMARY KEY, ironlion_tenant int, tenant_id int, subdomain text)"
       )
       db.exec(postgresql.trigger_sql("things", model: 9))
 
       uuid = value(
-        "INSERT INTO things (iron_lion_tenant, tenant_id, subdomain) VALUES (1, 2, 'a') RETURNING id"
+        "INSERT INTO things (ironlion_tenant, tenant_id, subdomain) VALUES (1, 2, 'a') RETURNING id"
       )
       expect(decoded(uuid).to_h).to include(tenant: 1, model: 9)
     end
 
-    it "prefers the row's integer iron_lion_model to the trigger's model" do
+    it "prefers the row's integer ironlion_model to the trigger's model" do
       sql(
-        "CREATE TABLE parts (id uuid PRIMARY KEY, iron_lion_model int, tenant_id int, subdomain text)"
+        "CREATE TABLE parts (id uuid PRIMARY KEY, ironlion_model int, tenant_id int, subdomain text)"
       )
       db.exec(postgresql.trigger_sql("parts", model: 9))
 
       overridden = value(
-        "INSERT INTO parts (iron_lion_model, tenant_id, subdomain) VALUES (12, 1, 'a') RETURNING id"
+        "INSERT INTO parts (ironlion_model, tenant_id, subdomain) VALUES (12, 1, 'a') RETURNING id"
       )
       defaulted = value(
         "INSERT INTO parts (tenant_id, subdomain) VALUES (1, 'a') RETURNING id"
@@ -273,17 +273,17 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
 
     it "refuses a model name in the row, having no model table to look it up in" do
       sql(
-        "CREATE TABLE parts (id uuid PRIMARY KEY, iron_lion_model text, tenant_id int, subdomain text)"
+        "CREATE TABLE parts (id uuid PRIMARY KEY, ironlion_model text, tenant_id int, subdomain text)"
       )
       db.exec(postgresql.trigger_sql("parts", model: 9))
       db.exec("SAVEPOINT attempt")
 
       expect do
         sql(
-          "INSERT INTO parts (iron_lion_model, tenant_id, subdomain) VALUES ('Part', 1, 'a')"
+          "INSERT INTO parts (ironlion_model, tenant_id, subdomain) VALUES ('Part', 1, 'a')"
         )
       end.to raise_error(
-        PG::Error, /iron_lion_model is 'Part'; the database needs a model number/
+        PG::Error, /ironlion_model is 'Part'; the database needs a model number/
       )
     ensure
       db.exec("ROLLBACK TO SAVEPOINT attempt")
@@ -347,19 +347,19 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
     before do
       spec = location_format.to_h
       field = spec[:fields].find { |entry| entry[:kind] == :geohash }
-      field[:coordinate_methods] = [%w[north east], ["backup$iron_lion$", "backup'east"]]
+      field[:coordinate_methods] = [%w[north east], ["backup$ironlion$", "backup'east"]]
       postgresql = described_class.new(spec)
       db.exec(postgresql.install_sql)
       sql(<<~SQL)
         CREATE TABLE places (id uuid, north numeric, east numeric,
-          "backup$iron_lion$" numeric, "backup'east" numeric, spot text)
+          "backup$ironlion$" numeric, "backup'east" numeric, spot text)
       SQL
       db.exec(postgresql.trigger_sql("places"))
     end
 
     def insert_place(north:, east:, spot: nil)
       uuid = value(<<~SQL, north, east, spot)
-        INSERT INTO places (north, east, "backup$iron_lion$", "backup'east", spot)
+        INSERT INTO places (north, east, "backup$ironlion$", "backup'east", spot)
         VALUES ($1, $2, 0, 0, $3) RETURNING id
       SQL
       decoded(uuid, with: location_format).spot.geohash
@@ -396,10 +396,10 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
     it "uninstalls everything" do
       install(format)
       db.exec(postgresql.uninstall_sql)
-      count = value("SELECT count(*) FROM pg_proc WHERE proname LIKE 'iron_lion%' AND " \
-                    "pronamespace = 'iron_lion_spec'::regnamespace")
+      count = value("SELECT count(*) FROM pg_proc WHERE proname LIKE 'ironlion%' AND " \
+                    "pronamespace = 'ironlion_spec'::regnamespace")
       expect(count).to eq("0")
-      expect(value("SELECT to_regclass('iron_lion_spec.iron_lion_seq')")).to be_nil
+      expect(value("SELECT to_regclass('ironlion_spec.ironlion_seq')")).to be_nil
     end
   end
 end

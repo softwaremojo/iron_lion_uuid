@@ -61,7 +61,7 @@ module IronLion
         @format or
           raise NotConfiguredError,
                 "IronLion has no format yet. Call IronLion::UUID.configure { ... } at boot " \
-                "(in Rails: config/initializers/iron_lion.rb)."
+                "(in Rails: config/initializers/ironlion.rb)."
       end
 
       def configured?

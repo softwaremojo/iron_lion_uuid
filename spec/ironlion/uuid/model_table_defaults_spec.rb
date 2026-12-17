@@ -13,14 +13,14 @@ RSpec.describe IronLion::UUID::ModelTable, ".default" do
   end
 
   it "uses the configured default path and assignment, as the Railtie sets them" do
-    described_class.default_path = "config/iron_lion.yml"
+    described_class.default_path = "config/ironlion.yml"
     described_class.default_assign = false
 
     implied = IronLion::UUID.define { model bits: 8 }.fields[1].behavior.table
     named_format = IronLion::UUID.define { model bits: 8, table: "elsewhere.yml" }
     named = named_format.fields[1].behavior.table
 
-    expect([implied.path, implied.assign?]).to eq(["config/iron_lion.yml", false])
+    expect([implied.path, implied.assign?]).to eq(["config/ironlion.yml", false])
     expect([named.path, named.assign?]).to eq(["elsewhere.yml", false])
   end
 end

@@ -18,7 +18,7 @@
         "offset": 48,
         "resolution": 8,
         "record_methods": [
-          "iron_lion_cell",
+          "ironlion_cell",
           "cell"
         ]
       },
@@ -29,7 +29,7 @@
         "offset": 79,
         "chars": 8,
         "record_methods": [
-          "iron_lion_spot",
+          "ironlion_spot",
           "spot"
         ],
         "coordinate_methods": [

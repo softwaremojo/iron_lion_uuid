@@ -22,7 +22,7 @@ module IronLion
 
       class << self
         # Where a format's model table lives when it does not say, and whether
-        # it may number new models. In Rails: config/iron_lion.yml, assigning
+        # it may number new models. In Rails: config/ironlion.yml, assigning
         # only in development and test.
         attr_accessor :default_path
         attr_writer :default_assign
@@ -47,7 +47,7 @@ module IronLion
       def id_for_class(model, capacity:)
         # STI subclasses share a table and take their base class's number.
         model = model.base_class if model.respond_to?(:base_class)
-        return model.iron_lion_model_id if model.respond_to?(:iron_lion_model_id)
+        return model.ironlion_model_id if model.respond_to?(:ironlion_model_id)
 
         name = model.name or raise InvalidValueError,
                                    "#{model.inspect} is anonymous; only named classes get model ids"

@@ -48,7 +48,7 @@ module IronLion
 
       # The IronLion table rule, kept in one place: the primary key is a uuid
       # with no default. Both the installer and IronLion::UUID::RecordIds ask it.
-      def self.iron_lion_table?(connection, table)
+      def self.ironlion_table?(connection, table)
         column = uuid_primary_key(connection, table)
         !column.nil? && column.default.nil? && column.default_function.nil?
       end
@@ -127,7 +127,7 @@ module IronLion
       def skip_reason(table)
         column = self.class.uuid_primary_key(connection, table)
         return :not_uuid if column.nil?
-        return nil if self.class.iron_lion_table?(connection, table)
+        return nil if self.class.ironlion_table?(connection, table)
 
         "its id defaults to #{column.default_function || column.default.inspect} " \
           "(create it with `id: :uuid, default: nil` for IronLion ids)"

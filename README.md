@@ -37,7 +37,7 @@ declaration order.
 - A format has exactly one time field (always first) and at most one counter.
 
 ```ruby
-# config/initializers/iron_lion.rb
+# config/initializers/ironlion.rb
 IronLion::UUID.configure do
   created_at bits: 44, epoch: "2026-01-01"
   tenant     bits: 20
@@ -105,13 +105,13 @@ IronLion::UUID.generate(model: "Order", tenant: 7)
 For each resolved field, IronLion takes the first non-`nil` value from:
 
 1. An explicit keyword argument (`generate(tenant: 7)`).
-2. The record: `#iron_lion_<field>`, `#<field>_id`, `#<field>` (for `value` and
+2. The record: `#ironlion_<field>`, `#<field>_id`, `#<field>` (for `value` and
    `text`; spatial fields omit `#<field>_id`; `geohash` also checks the
-   record's own coordinates; `model` checks `#iron_lion_model`, then
+   record's own coordinates; `model` checks `#ironlion_model`, then
    `record.class`). Objects responding to `#id` use their `#id`.
 3. A `from:` callable declared on the field (`from: -> { Current.tenant_id }`
    or `from: ->(record) { ... }`).
-4. `ENV["IRON_LION_<FIELD>"]`.
+4. `ENV["IRONLION_<FIELD>"]`.
 
 If no source provides a value, `IronLion::UUID::MissingValueError` is raised listing
 each checked source.
@@ -144,7 +144,7 @@ loads the ActiveRecord row using the decoded model class.
 `model` fields map class names to small integers in an append-only YAML file:
 
 ```ruby
-model bits: 10, table: "config/iron_lion.yml"
+model bits: 10, table: "config/ironlion.yml"
 ```
 
 ```yaml
@@ -156,15 +156,15 @@ models:
 Numbers are assigned on first use and never reused. Pass
 `IronLion::UUID::ModelTable.new(path, assign: false)` in read-only environments so
 unknown models raise `IronLion::UUID::UnknownModelError`. A class may override its
-number by defining `.iron_lion_model_id`.
+number by defining `.ironlion_model_id`.
 
 ## Rails
 
 ```bash
-bin/rails generate iron_lion:install
+bin/rails generate ironlion:install
 ```
 
-This creates `config/initializers/iron_lion.rb` and `config/iron_lion.yml`.
+This creates `config/initializers/ironlion.rb` and `config/ironlion.yml`.
 On PostgreSQL, tables with a `uuid` primary key and no default receive IronLion ids:
 
 ```ruby
@@ -174,18 +174,18 @@ end
 ```
 
 - **Install hooks:** the Railtie reinstalls PostgreSQL functions and triggers
-  after migrations and schema loads (`bin/rails iron_lion:install` runs the
+  after migrations and schema loads (`bin/rails ironlion:install` runs the
   same step manually and prints a per-table report).
 - **Existing defaults:** tables whose `uuid` primary key has a default such as
   `gen_random_uuid()` are left untouched and noted in the install report.
 - **STI:** subclasses use their `base_class` model number in both Ruby and
   PostgreSQL; `IronLion::UUID.find(id)` still instantiates the subclass.
-- **Model table mode:** `config/iron_lion.yml` assigns new models in
+- **Model table mode:** `config/ironlion.yml` assigns new models in
   development and test, and is read-only in other environments.
 - **`from:` resolvers:** on eligible PostgreSQL tables, when the format has a
   `from:` field, a `before_create` callback assigns missing ids in Ruby instead
   of relying on the trigger. Raw SQL and `insert_all` bypass the callback;
-  the trigger remains installed and reads columns or `iron_lion.<field>` settings.
+  the trigger remains installed and reads columns or `ironlion.<field>` settings.
 
 ### Rails without PostgreSQL
 
@@ -211,18 +211,18 @@ execute postgresql.trigger_sql("orders", model: Order)
 ```
 
 When an `INSERT` leaves the id column `NULL`, the `BEFORE INSERT` trigger calls
-`iron_lion_uuid(...)` and populates the column (ActiveRecord reads it back via
+`ironlion_uuid(...)` and populates the column (ActiveRecord reads it back via
 `RETURNING`). Supplied ids are preserved.
 
 Field values in the trigger resolve from:
 
-1. Row columns matching `record_methods` (e.g. `iron_lion_tenant`, `tenant_id`,
+1. Row columns matching `record_methods` (e.g. `ironlion_tenant`, `tenant_id`,
    `tenant`). If there is no direct geohash value, the trigger tries the
    coordinate pairs in order: by default `latitude`/`longitude`, `lat`/`lng`,
    then `lat`/`lon`. `h3:` accepts hex text or `bigint`.
-2. Model number: an integer `iron_lion_model` column on the row, else the
+2. Model number: an integer `ironlion_model` column on the row, else the
    number baked into the table's trigger by `trigger_sql`.
-3. PostgreSQL settings (`iron_lion.<field>`), via `ALTER DATABASE` or
+3. PostgreSQL settings (`ironlion.<field>`), via `ALTER DATABASE` or
    `SET LOCAL`.
 
 If `model:` is supplied, `trigger_sql` requires a model field and checks that
@@ -233,11 +233,11 @@ only integer IDs for `model:`.
 Manual generation in SQL:
 
 ```sql
-SELECT iron_lion_uuid(tenant => 7, model => 3, subdomain => 'acme');
+SELECT ironlion_uuid(tenant => 7, model => 3, subdomain => 'acme');
 ```
 
 `install_sql` is idempotent across format changes; `uninstall_sql` drops all
-installed functions and `iron_lion_seq`. Requires PostgreSQL 13+ (for
+installed functions and `ironlion_seq`. Requires PostgreSQL 13+ (for
 `gen_random_uuid()`).
 
 ## Deterministic encoding
@@ -270,9 +270,9 @@ consumed by `IronLion::UUID::PostgreSQL` and the Rust crate:
   "fields": [
     { "name": "created_at", "kind": "time", "bits": 48, "offset": 0, "epoch_ms": 0 },
     { "name": "tenant", "kind": "value", "bits": 20, "offset": 48,
-      "record_methods": ["iron_lion_tenant", "tenant_id", "tenant"], "from": true },
+      "record_methods": ["ironlion_tenant", "tenant_id", "tenant"], "from": true },
     { "name": "model", "kind": "model", "bits": 10, "offset": 68,
-      "table_path": "config/iron_lion.yml", "record_methods": ["iron_lion_model"] },
+      "table_path": "config/ironlion.yml", "record_methods": ["ironlion_model"] },
     { "name": "sequence", "kind": "counter", "bits": 12, "offset": 78 },
     { "name": "random", "kind": "random", "bits": 32, "offset": 90 }
   ]
@@ -320,11 +320,11 @@ on resolved fields when generating row lookup SQL with `install_sql`.
   up; it does not guarantee unique IDs or strict UUID order. Explicit timestamps
   bypass both rules. Across processes, uniqueness depends on distinct
   node/application bits and random bits.
-- **PostgreSQL minting:** the counter reads `nextval('iron_lion_seq') % 2^bits`
+- **PostgreSQL minting:** the counter reads `nextval('ironlion_seq') % 2^bits`
   without locking. Ids are unique across connections while fewer than `2^bits`
   are minted per millisecond; intra-millisecond order is arbitrary.
 - **Backdated ids:** supplying an explicit time value uses random counter bits
-  in both Ruby and PostgreSQL and leaves `iron_lion_seq` untouched.
+  in both Ruby and PostgreSQL and leaves `ironlion_seq` untouched.
 - **Database scope:** trigger generation targets PostgreSQL only. On other
   databases, call `IronLion::UUID.generate` in Ruby.
 
@@ -338,11 +338,11 @@ generator without Ruby or PostgreSQL. See [rust/README.md](rust/README.md).
 
 ```bash
 bundle install
-createdb iron_lion_test   # optional; enables :postgresql and :active_record specs
+createdb ironlion_test   # optional; enables :postgresql and :active_record specs
 bundle exec rake          # RSpec and RuboCop
 ```
 
-PostgreSQL specs use `IRON_LION_TEST_DATABASE_URL` (default
-`postgres:///iron_lion_test`) and roll back each example's transaction. Set
-`IRON_LION_REQUIRE_DATABASE=1` to fail instead of skipping when no database is
+PostgreSQL specs use `IRONLION_TEST_DATABASE_URL` (default
+`postgres:///ironlion_test`) and roll back each example's transaction. Set
+`IRONLION_REQUIRE_DATABASE=1` to fail instead of skipping when no database is
 reachable.

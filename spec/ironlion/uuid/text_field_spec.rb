@@ -36,7 +36,7 @@ RSpec.describe "Alphanumeric text fields" do
     subdomain = Struct.new(:id).new("shop2")
     expect(subdomain_for(Struct.new(:subdomain).new(subdomain))).to eq("shop2")
 
-    with_env("IRON_LION_SUBDOMAIN" => "devbox") { expect(subdomain_for).to eq("devbox") }
+    with_env("IRONLION_SUBDOMAIN" => "devbox") { expect(subdomain_for).to eq("devbox") }
   end
 
   describe "mistakes" do

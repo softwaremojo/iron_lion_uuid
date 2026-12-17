@@ -1,34 +1,34 @@
 -- IronLion helper functions. They do not depend on the format, so every
 -- install recreates them unchanged. Encodings mirror lib/ironlion/uuid exactly.
 
-CREATE SEQUENCE IF NOT EXISTS iron_lion_seq;
+CREATE SEQUENCE IF NOT EXISTS ironlion_seq;
 
--- The database's answer for a field, like ENV["IRON_LION_TENANT"] in Ruby:
---   ALTER DATABASE app SET iron_lion.node = '53';   or   SET LOCAL iron_lion.tenant = '7';
-CREATE OR REPLACE FUNCTION iron_lion_setting(field text) RETURNS text
-LANGUAGE sql STABLE AS $iron_lion$
-  SELECT nullif(current_setting('iron_lion.' || field, true), '')
-$iron_lion$;
+-- The database's answer for a field, like ENV["IRONLION_TENANT"] in Ruby:
+--   ALTER DATABASE app SET ironlion.node = '53';   or   SET LOCAL ironlion.tenant = '7';
+CREATE OR REPLACE FUNCTION ironlion_setting(field text) RETURNS text
+LANGUAGE sql STABLE AS $ironlion$
+  SELECT nullif(current_setting('ironlion.' || field, true), '')
+$ironlion$;
 
-CREATE OR REPLACE FUNCTION iron_lion_missing(field text) RETURNS void
-LANGUAGE plpgsql AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_missing(field text) RETURNS void
+LANGUAGE plpgsql AS $ironlion$
 BEGIN
-  RAISE EXCEPTION 'No value for %. IronLion looked in: iron_lion_uuid(% => ...), the row''s columns '
-                  '(when inserting), and the setting iron_lion.%. Ruby from: resolvers don''t run in the '
+  RAISE EXCEPTION 'No value for %. IronLion looked in: ironlion_uuid(% => ...), the row''s columns '
+                  '(when inserting), and the setting ironlion.%. Ruby from: resolvers don''t run in the '
                   'database; ActiveRecord mints ids in Ruby when the format has one.', field, field, field
     USING ERRCODE = 'not_null_violation';
 END
-$iron_lion$;
+$ironlion$;
 
 -- A non-negative integer as exactly `width` bits.
-CREATE OR REPLACE FUNCTION iron_lion_int_bits(value numeric, width integer, field text) RETURNS varbit
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_int_bits(value numeric, width integer, field text) RETURNS varbit
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _result varbit := B'';
   _remaining numeric := value;
 BEGIN
   IF value IS NULL THEN
-    PERFORM iron_lion_missing(field);
+    PERFORM ironlion_missing(field);
   END IF;
 
   IF value <> trunc(value) OR value < 0 OR value >= 2::numeric ^ width THEN
@@ -43,18 +43,18 @@ BEGIN
 
   RETURN substring(_result FROM length(_result) - width + 1);
 END
-$iron_lion$;
+$ironlion$;
 
 -- Bijective base 36, as IronLion::UUID::Base36.
-CREATE OR REPLACE FUNCTION iron_lion_text_bits(value text, chars integer, width integer, field text)
+CREATE OR REPLACE FUNCTION ironlion_text_bits(value text, chars integer, width integer, field text)
 RETURNS varbit
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _text text := lower(value);
   _number numeric := 0;
 BEGIN
   IF value IS NULL THEN
-    PERFORM iron_lion_missing(field);
+    PERFORM ironlion_missing(field);
   END IF;
 
   IF _text = '' THEN
@@ -71,20 +71,20 @@ BEGIN
     _number := _number * 36 + position(substr(_text, _i, 1) IN '0123456789abcdefghijklmnopqrstuvwxyz');
   END LOOP;
 
-  RETURN iron_lion_int_bits(_number, width, field);
+  RETURN ironlion_int_bits(_number, width, field);
 END
-$iron_lion$;
+$ironlion$;
 
 -- An H3 cell (hex) at a fixed resolution: base cell + digits, as IronLion::UUID::H3.
-CREATE OR REPLACE FUNCTION iron_lion_h3_bits(value text, resolution integer, field text) RETURNS varbit
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_h3_bits(value text, resolution integer, field text) RETURNS varbit
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _hex text;
   _index bigint;
   _digits bigint;
 BEGIN
   IF value IS NULL THEN
-    PERFORM iron_lion_missing(field);
+    PERFORM ironlion_missing(field);
   END IF;
 
   _hex := regexp_replace(lower(btrim(value)), '^0x', '');
@@ -112,17 +112,17 @@ BEGIN
     END IF;
   END LOOP;
 
-  RETURN iron_lion_int_bits(
+  RETURN ironlion_int_bits(
     ((((_index >> 45) & 127) << (3 * resolution)) | _digits)::numeric,
     7 + 3 * resolution,
     field
   );
 END
-$iron_lion$;
+$ironlion$;
 
 -- The geohash of a coordinate, as IronLion::UUID::Geohash. Exact for numeric input.
-CREATE OR REPLACE FUNCTION iron_lion_geohash(latitude numeric, longitude numeric, chars integer) RETURNS text
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_geohash(latitude numeric, longitude numeric, chars integer) RETURNS text
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _total integer := 5 * chars;
   _latitude_bits integer := _total / 2;
@@ -140,11 +140,11 @@ BEGIN
     RAISE EXCEPTION 'longitude % is outside -180..180', longitude USING ERRCODE = 'invalid_parameter_value';
   END IF;
 
-  _latitude := iron_lion_int_bits(
+  _latitude := ironlion_int_bits(
     least(div((latitude + 90) * 2::numeric ^ _latitude_bits, 180), 2::numeric ^ _latitude_bits - 1),
     _latitude_bits, 'latitude'
   );
-  _longitude := iron_lion_int_bits(
+  _longitude := ironlion_int_bits(
     least(div((longitude + 180) * 2::numeric ^ _longitude_bits, 360), 2::numeric ^ _longitude_bits - 1),
     _longitude_bits, 'longitude'
   );
@@ -164,16 +164,16 @@ BEGIN
 
   RETURN _result;
 END
-$iron_lion$;
+$ironlion$;
 
-CREATE OR REPLACE FUNCTION iron_lion_geohash_bits(value text, chars integer, field text) RETURNS varbit
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_geohash_bits(value text, chars integer, field text) RETURNS varbit
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _text text := lower(btrim(value));
   _bits varbit := B'';
 BEGIN
   IF value IS NULL THEN
-    PERFORM iron_lion_missing(field);
+    PERFORM ironlion_missing(field);
   END IF;
 
   IF _text !~ '^[0-9b-hjkmnp-z]+$' THEN
@@ -189,21 +189,21 @@ BEGIN
 
   RETURN _bits;
 END
-$iron_lion$;
+$ironlion$;
 
 -- 122 secure random bits: everything in a v4 UUID except its version and variant.
-CREATE OR REPLACE FUNCTION iron_lion_random_bits() RETURNS varbit
-LANGUAGE plpgsql VOLATILE AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_random_bits() RETURNS varbit
+LANGUAGE plpgsql VOLATILE AS $ironlion$
 DECLARE
   _bits bit(128) := ('x' || replace(gen_random_uuid()::text, '-', ''))::bit(128);
 BEGIN
   RETURN substring(_bits FROM 1 FOR 48) || substring(_bits FROM 53 FOR 12) || substring(_bits FROM 67 FOR 62);
 END
-$iron_lion$;
+$ironlion$;
 
 -- Places 122 payload bits around the UUIDv8 version and variant, as IronLion::UUID::Layout.
-CREATE OR REPLACE FUNCTION iron_lion_to_uuid(payload varbit) RETURNS uuid
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_to_uuid(payload varbit) RETURNS uuid
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _bits bit(128);
 BEGIN
@@ -220,11 +220,11 @@ BEGIN
     lpad(to_hex(substring(_bits FROM 65 FOR 64)::bit(64)::bigint), 16, '0')
   )::uuid;
 END
-$iron_lion$;
+$ironlion$;
 
 -- The first non-null value among a row's candidate columns.
-CREATE OR REPLACE FUNCTION iron_lion_row(row_data jsonb, VARIADIC columns text[]) RETURNS text
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_row(row_data jsonb, VARIADIC columns text[]) RETURNS text
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _column text;
 BEGIN
@@ -236,11 +236,11 @@ BEGIN
 
   RETURN NULL;
 END
-$iron_lion$;
+$ironlion$;
 
--- Like iron_lion_row, but a numeric column (bigint, h3index cast) becomes hex.
-CREATE OR REPLACE FUNCTION iron_lion_row_h3(row_data jsonb, VARIADIC columns text[]) RETURNS text
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+-- Like ironlion_row, but a numeric column (bigint, h3index cast) becomes hex.
+CREATE OR REPLACE FUNCTION ironlion_row_h3(row_data jsonb, VARIADIC columns text[]) RETURNS text
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _column text;
 BEGIN
@@ -256,12 +256,12 @@ BEGIN
 
   RETURN NULL;
 END
-$iron_lion$;
+$ironlion$;
 
--- A row's model number from its iron_lion_<field> column, or NULL. Only
+-- A row's model number from its ironlion_<field> column, or NULL. Only
 -- integers: unlike Ruby, the database has no model table to look names up in.
-CREATE OR REPLACE FUNCTION iron_lion_row_model(row_data jsonb, model_column text) RETURNS numeric
-LANGUAGE plpgsql IMMUTABLE AS $iron_lion$
+CREATE OR REPLACE FUNCTION ironlion_row_model(row_data jsonb, model_column text) RETURNS numeric
+LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
   _value text := row_data ->> model_column;
 BEGIN
@@ -277,4 +277,4 @@ BEGIN
 
   RETURN _value::numeric;
 END
-$iron_lion$;
+$ironlion$;

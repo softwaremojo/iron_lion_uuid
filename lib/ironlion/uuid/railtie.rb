@@ -4,7 +4,7 @@ module IronLion
   module UUID
     # Wires IronLion into a Rails app with nothing to configure:
     #
-    # - The model table lives in config/iron_lion.yml. New models are numbered in
+    # - The model table lives in config/ironlion.yml. New models are numbered in
     #   development and test; elsewhere the file is read-only, so a model that
     #   was never numbered (and committed) raises instead of being guessed.
     # - Models mint their own ids in Ruby when the format has `from:` resolvers,
@@ -12,18 +12,18 @@ module IronLion
     # - After every migration and schema load, the PostgreSQL functions and
     #   triggers are (re)installed. schema.rb does not record functions or
     #   triggers, so this is what keeps a freshly loaded test database working.
-    # - `bin/rails iron_lion:install` does the same by hand.
+    # - `bin/rails ironlion:install` does the same by hand.
     class Railtie < ::Rails::Railtie
-      initializer "iron_lion.model_table", before: :load_config_initializers do |app|
-        ModelTable.default_path = app.root.join("config", "iron_lion.yml")
+      initializer "ironlion.model_table", before: :load_config_initializers do |app|
+        ModelTable.default_path = app.root.join("config", "ironlion.yml")
         ModelTable.default_assign = ::Rails.env.local?
       end
 
-      initializer "iron_lion.record_ids" do
+      initializer "ironlion.record_ids" do
         ActiveSupport.on_load(:active_record) { include IronLion::UUID::RecordIds }
       end
 
-      initializer "iron_lion.database_tasks" do
+      initializer "ironlion.database_tasks" do
         ActiveSupport.on_load(:active_record) do
           ActiveRecord::Tasks::DatabaseTasks
             .singleton_class
@@ -32,7 +32,7 @@ module IronLion
       end
 
       rake_tasks do
-        load File.expand_path("tasks/iron_lion.rake", __dir__)
+        load File.expand_path("tasks/ironlion.rake", __dir__)
       end
     end
 

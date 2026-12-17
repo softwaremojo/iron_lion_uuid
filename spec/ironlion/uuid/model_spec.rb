@@ -2,7 +2,7 @@
 
 RSpec.describe "The model field" do
   let(:dir) { Dir.mktmpdir }
-  let(:path) { File.join(dir, "config", "iron_lion.yml") }
+  let(:path) { File.join(dir, "config", "ironlion.yml") }
 
   after { FileUtils.remove_entry(dir) }
 
@@ -23,8 +23,8 @@ RSpec.describe "The model field" do
         .to raise_error(IronLion::UUID::InvalidValueError, /anonymous/)
     end
 
-    it "honours #iron_lion_model on the record" do
-      record = Struct.new(:iron_lion_model).new(Fixtures::User)
+    it "honours #ironlion_model on the record" do
+      record = Struct.new(:ironlion_model).new(Fixtures::User)
       expect(format.generate(record).model).to eq(Fixtures::User)
     end
 
@@ -35,7 +35,7 @@ RSpec.describe "The model field" do
       expect(format.generate(model: 9).model).to eq(9)
     end
 
-    it "lets a class answer iron_lion_model_id for itself" do
+    it "lets a class answer ironlion_model_id for itself" do
       expect(format.generate(model: Fixtures::Invoice).to_h[:model]).to eq(7)
     end
 

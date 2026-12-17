@@ -87,13 +87,13 @@ RSpec.describe IronLion::UUID::RecordIds, :active_record do
   end
 
   it "does nothing until IronLion is configured" do
-    expect(Shop::Order.iron_lion_ids_in_ruby?).to be(false)
+    expect(Shop::Order.ironlion_ids_in_ruby?).to be(false)
   end
 
   it "notices when the format changes" do
     configure
-    expect(Shop::Order.iron_lion_ids_in_ruby?).to be(false)
+    expect(Shop::Order.ironlion_ids_in_ruby?).to be(false)
     configure(tenant_from: -> { 1 })
-    expect(Shop::Order.iron_lion_ids_in_ruby?).to be(true)
+    expect(Shop::Order.ironlion_ids_in_ruby?).to be(true)
   end
 end

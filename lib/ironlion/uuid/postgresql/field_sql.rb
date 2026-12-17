@@ -24,17 +24,17 @@ module IronLion
 
         def row_expression(field)
           case field[:kind]
-          when :value then "iron_lion_row(_row, #{sql_columns(field)})::numeric"
+          when :value then "ironlion_row(_row, #{sql_columns(field)})::numeric"
           when :model
-            "coalesce(iron_lion_row_model(_row, #{sql_columns(field)}), nullif(TG_ARGV[1], '')::numeric)"
-          when :text then "iron_lion_row(_row, #{sql_columns(field)})"
-          when :h3 then "iron_lion_row_h3(_row, #{sql_columns(field)})"
+            "coalesce(ironlion_row_model(_row, #{sql_columns(field)}), nullif(TG_ARGV[1], '')::numeric)"
+          when :text then "ironlion_row(_row, #{sql_columns(field)})"
+          when :h3 then "ironlion_row_h3(_row, #{sql_columns(field)})"
           when :geohash then row_geohash(field)
           end
         end
 
         def row_geohash(field)
-          direct = "iron_lion_row(_row, #{sql_columns(field)})"
+          direct = "ironlion_row(_row, #{sql_columns(field)})"
           pairs = field.fetch(:coordinate_methods, Geohash::COORDINATE_METHODS)
           coordinates = coordinate_expressions(field, pairs)
           return direct if coordinates.empty?
@@ -52,7 +52,7 @@ module IronLion
           pairs.map do |pair|
             latitude, longitude = pair.map { |name| "(_row ->> #{coordinate_key(name)})" }
             present = "#{latitude} IS NOT NULL AND #{longitude} IS NOT NULL"
-            encode = "iron_lion_geohash(#{latitude}::numeric, " \
+            encode = "ironlion_geohash(#{latitude}::numeric, " \
                      "#{longitude}::numeric, #{field[:chars]})"
             "CASE WHEN #{present} THEN #{encode} END"
           end
@@ -79,13 +79,13 @@ module IronLion
 
         def encode_time(field, **)
           now = "floor(extract(epoch FROM coalesce(#{identifier(field[:name])}, clock_timestamp())) * 1000)"
-          "iron_lion_int_bits(#{now} - #{field[:epoch_ms]}, #{field[:bits]}, #{literal(field[:name])})"
+          "ironlion_int_bits(#{now} - #{field[:epoch_ms]}, #{field[:bits]}, #{literal(field[:name])})"
         end
 
         def encode_counter(field, time_name:, **)
-          wrapped = "nextval('iron_lion_seq') % (2::numeric ^ #{field[:bits]})"
-          counted = "iron_lion_int_bits(#{wrapped}, #{field[:bits]}, #{literal(field[:name])})"
-          random = "substring(iron_lion_random_bits() FROM 1 FOR #{field[:bits]})"
+          wrapped = "nextval('ironlion_seq') % (2::numeric ^ #{field[:bits]})"
+          counted = "ironlion_int_bits(#{wrapped}, #{field[:bits]}, #{literal(field[:name])})"
+          random = "substring(ironlion_random_bits() FROM 1 FOR #{field[:bits]})"
 
           "CASE WHEN #{identifier(time_name)} IS NULL THEN #{counted} ELSE #{random} END"
         end
@@ -95,22 +95,22 @@ module IronLion
         end
 
         def encode_value(field, **)
-          "iron_lion_int_bits(coalesce(#{sql_input(field[:name])}::numeric), #{field[:bits]}, #{literal(field[:name])})"
+          "ironlion_int_bits(coalesce(#{sql_input(field[:name])}::numeric), #{field[:bits]}, #{literal(field[:name])})"
         end
 
         def encode_model(field, **) = encode_value(field)
 
         def encode_text(field, **)
-          "iron_lion_text_bits(coalesce(#{sql_input(field[:name])}), #{field[:chars]}, #{field[:bits]}, " \
+          "ironlion_text_bits(coalesce(#{sql_input(field[:name])}), #{field[:chars]}, #{field[:bits]}, " \
             "#{literal(field[:name])})"
         end
 
         def encode_h3(field, **)
-          "iron_lion_h3_bits(coalesce(#{sql_input(field[:name])}), #{field[:resolution]}, #{literal(field[:name])})"
+          "ironlion_h3_bits(coalesce(#{sql_input(field[:name])}), #{field[:resolution]}, #{literal(field[:name])})"
         end
 
         def encode_geohash(field, **)
-          "iron_lion_geohash_bits(coalesce(#{sql_input(field[:name])}), #{field[:chars]}, #{literal(field[:name])})"
+          "ironlion_geohash_bits(coalesce(#{sql_input(field[:name])}), #{field[:chars]}, #{literal(field[:name])})"
         end
 
         def sql_columns(field)
@@ -123,7 +123,7 @@ module IronLion
           methods.map { literal(it) }.join(", ")
         end
 
-        def sql_input(name) = "#{identifier(name)}, iron_lion_setting(#{literal(name)})"
+        def sql_input(name) = "#{identifier(name)}, ironlion_setting(#{literal(name)})"
       end
     end
   end

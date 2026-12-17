@@ -40,9 +40,9 @@ what is specific to their task; everything here applies to all of them.
 - Use your own PostgreSQL database, so parallel sessions don't share one:
 
   ```bash
-  /opt/homebrew/opt/postgresql@17/bin/createdb iron_lion_test_<n>
-  IRON_LION_TEST_DATABASE_URL=postgres:///iron_lion_test_<n> bundle exec rake
-  /opt/homebrew/opt/postgresql@17/bin/dropdb iron_lion_test_<n>   # when done
+  /opt/homebrew/opt/postgresql@17/bin/createdb ironlion_test_<n>
+  IRONLION_TEST_DATABASE_URL=postgres:///ironlion_test_<n> bundle exec rake
+  /opt/homebrew/opt/postgresql@17/bin/dropdb ironlion_test_<n>   # when done
   ```
 
 - `bundle exec rake` (RSpec and RuboCop) must pass. Report whether the

@@ -33,7 +33,7 @@ module IronLion
           attrs
         end
 
-        def record_methods(name) = ["iron_lion_#{name}", "#{name}_id", name.to_s]
+        def record_methods(name) = ["ironlion_#{name}", "#{name}_id", name.to_s]
         def record_fallback(_record) = nil
 
         def record_hint(name, record)

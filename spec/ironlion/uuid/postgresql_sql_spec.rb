@@ -8,7 +8,7 @@ require "tmpdir"
 RSpec.describe "PostgreSQL SQL generation" do
   let(:formats) do
     memory_table = IronLion::UUID::ModelTable.new
-    file_table = IronLion::UUID::ModelTable.new("config/iron_lion.yml")
+    file_table = IronLion::UUID::ModelTable.new("config/ironlion.yml")
     {
       minimal: IronLion::UUID.define { tenant bits: 20 },
       standard: IronLion::UUID.define do
@@ -86,12 +86,12 @@ RSpec.describe "PostgreSQL SQL generation" do
 
   it "resolves model names via table_path when initialized from a JSON-parsed hash" do
     Dir.mktmpdir do |dir|
-      path = File.join(dir, "iron_lion.yml")
+      path = File.join(dir, "ironlion.yml")
       format = IronLion::UUID.define { |f| f.model bits: 8, table: path }
       json_hash = JSON.parse(JSON.generate(format.to_h))
 
       sql = IronLion::UUID::PostgreSQL.new(json_hash).trigger_sql("orders", model: "Order")
-      expect(sql).to include("iron_lion_assign_id('id', '1')")
+      expect(sql).to include("ironlion_assign_id('id', '1')")
     end
   end
 
@@ -127,11 +127,11 @@ RSpec.describe "PostgreSQL SQL generation" do
       def self.base_class = Order
     end)
     stub_const("OverrideOrder", Class.new do
-      def self.iron_lion_model_id = 7
+      def self.ironlion_model_id = 7
     end)
     stub_const("SpecialOverrideOrder", Class.new(OverrideOrder) do
       def self.base_class = OverrideOrder
-      def self.iron_lion_model_id = 6
+      def self.ironlion_model_id = 6
     end)
   end
 
@@ -141,7 +141,7 @@ RSpec.describe "PostgreSQL SQL generation" do
     with_file_backed_model_inputs do |postgresql|
       { Order => 2, SpecialOrder => 2, SpecialOverrideOrder => 7 }.each do |type, id|
         expect(postgresql.trigger_sql("orders", model: type))
-          .to include("iron_lion_assign_id('id', '#{id}')")
+          .to include("ironlion_assign_id('id', '#{id}')")
       end
     end
   end
@@ -160,9 +160,9 @@ RSpec.describe "PostgreSQL SQL generation" do
       postgresql = IronLion::UUID::PostgreSQL.new(input)
       valid.each do |id|
         expect(postgresql.trigger_sql("orders", model: id)).to eq(<<~SQL)
-          DROP TRIGGER IF EXISTS iron_lion_id ON "orders";
-          CREATE TRIGGER iron_lion_id BEFORE INSERT ON "orders"
-            FOR EACH ROW EXECUTE FUNCTION iron_lion_assign_id('id', '#{id}');
+          DROP TRIGGER IF EXISTS ironlion_id ON "orders";
+          CREATE TRIGGER ironlion_id BEFORE INSERT ON "orders"
+            FOR EACH ROW EXECUTE FUNCTION ironlion_assign_id('id', '#{id}');
         SQL
       end
     end
@@ -181,8 +181,8 @@ RSpec.describe "PostgreSQL SQL generation" do
   end
 
   it "rejects invalid IDs returned by a model override or the model table" do
-    override = Class.new { def self.iron_lion_model_id = 8 }
-    non_integer = Class.new { def self.iron_lion_model_id = "7" }
+    override = Class.new { def self.ironlion_model_id = 8 }
+    non_integer = Class.new { def self.ironlion_model_id = "7" }
     with_file_backed_model_inputs do |postgresql|
       [override, "TooLargeOrder"].each do |model|
         expect { postgresql.trigger_sql("orders", model:) }
@@ -198,7 +198,7 @@ RSpec.describe "PostgreSQL SQL generation" do
     [format, format.to_h].each do |input|
       postgresql = IronLion::UUID::PostgreSQL.new(input)
       expect(postgresql.trigger_sql("orders", model: nil))
-        .to include("iron_lion_assign_id('id', '')")
+        .to include("ironlion_assign_id('id', '')")
       expect { postgresql.trigger_sql("orders", model: 7) }
         .to raise_error(IronLion::UUID::ConfigurationError, /no model field/)
     end

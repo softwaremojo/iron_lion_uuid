@@ -6,33 +6,33 @@ module IronLion
     # same format (or its Format#to_h spec hash).
     #
     #   postgresql = IronLion::UUID::PostgreSQL.new(IronLion::UUID.format)
-    #   execute postgresql.install_sql                  # functions + iron_lion_seq
+    #   execute postgresql.install_sql                  # functions + ironlion_seq
     #   execute postgresql.trigger_sql("orders", model: Order)
     #
     # Inserts that leave the id NULL (as ActiveRecord does) get one from a
     # BEFORE INSERT trigger, which reads values from the row the same way the
-    # Ruby resolver reads a record: iron_lion_<field>, <field>_id, <field>.
+    # Ruby resolver reads a record: ironlion_<field>, <field>_id, <field>.
     # Anything the row lacks comes from a database setting such as
-    # iron_lion.node, which is the database's ENV. The counter field draws from
-    # the shared iron_lion_seq sequence, so ids are unique across every
+    # ironlion.node, which is the database's ENV. The counter field draws from
+    # the shared ironlion_seq sequence, so ids are unique across every
     # connection without depending on node bits, while fewer than 2^bits are
     # made per millisecond. Within a millisecond their order is arbitrary.
     #
     # The installed functions:
     #
-    #   iron_lion_uuid(tenant => 7, ...)  mint an id by hand
-    #   iron_lion_assign_id()             the trigger function
+    #   ironlion_uuid(tenant => 7, ...)  mint an id by hand
+    #   ironlion_assign_id()             the trigger function
     class PostgreSQL
       include SqlLiterals
 
       HELPERS = File.read(File.join(__dir__, "postgresql", "helpers.sql")).freeze
 
       FUNCTIONS = %w[
-        iron_lion_uuid iron_lion_assign_id iron_lion_setting iron_lion_missing
-        iron_lion_int_bits
-        iron_lion_text_bits iron_lion_h3_bits iron_lion_geohash iron_lion_geohash_bits
-        iron_lion_random_bits iron_lion_to_uuid iron_lion_row iron_lion_row_h3
-        iron_lion_row_model
+        ironlion_uuid ironlion_assign_id ironlion_setting ironlion_missing
+        ironlion_int_bits
+        ironlion_text_bits ironlion_h3_bits ironlion_geohash ironlion_geohash_bits
+        ironlion_random_bits ironlion_to_uuid ironlion_row ironlion_row_h3
+        ironlion_row_model
       ].freeze
 
       attr_reader :format, :spec
@@ -51,7 +51,7 @@ module IronLion
       def install_sql
         <<~SQL
           #{HELPERS}
-          DROP FUNCTION IF EXISTS iron_lion_uuid;
+          DROP FUNCTION IF EXISTS ironlion_uuid;
 
           #{uuid_function}
 
@@ -61,23 +61,23 @@ module IronLion
 
       def uninstall_sql
         # Older installs still have the two-argument coordinate lookup helper.
-        names = FUNCTIONS + ["iron_lion_row_geohash(jsonb, integer)"]
+        names = FUNCTIONS + ["ironlion_row_geohash(jsonb, integer)"]
         drops = names.map { "DROP FUNCTION IF EXISTS #{it} CASCADE;" }
-        "#{drops.join("\n")}\nDROP SEQUENCE IF EXISTS iron_lion_seq;\n"
+        "#{drops.join("\n")}\nDROP SEQUENCE IF EXISTS ironlion_seq;\n"
       end
 
       # Gives a table ids on insert. `model` is the class (or name, or number)
       # whose number goes in the model field; `column` is the id column.
       def trigger_sql(table, model: nil, column: "id")
         <<~SQL
-          DROP TRIGGER IF EXISTS iron_lion_id ON #{identifier(table)};
-          CREATE TRIGGER iron_lion_id BEFORE INSERT ON #{identifier(table)}
-            FOR EACH ROW EXECUTE FUNCTION iron_lion_assign_id(#{literal(column)}, #{literal(model_id(model))});
+          DROP TRIGGER IF EXISTS ironlion_id ON #{identifier(table)};
+          CREATE TRIGGER ironlion_id BEFORE INSERT ON #{identifier(table)}
+            FOR EACH ROW EXECUTE FUNCTION ironlion_assign_id(#{literal(column)}, #{literal(model_id(model))});
         SQL
       end
 
       def drop_trigger_sql(table)
-        "DROP TRIGGER IF EXISTS iron_lion_id ON #{identifier(table)};\n"
+        "DROP TRIGGER IF EXISTS ironlion_id ON #{identifier(table)};\n"
       end
 
       private
@@ -90,18 +90,18 @@ module IronLion
         end
 
         <<~SQL.chomp
-          CREATE FUNCTION iron_lion_uuid(
+          CREATE FUNCTION ironlion_uuid(
             #{parameters.join(",\n  ")}
           ) RETURNS uuid
-          LANGUAGE plpgsql VOLATILE AS $iron_lion$
+          LANGUAGE plpgsql VOLATILE AS $ironlion$
           DECLARE
-            _random varbit := iron_lion_random_bits();
+            _random varbit := ironlion_random_bits();
           BEGIN
-            RETURN iron_lion_to_uuid(
+            RETURN ironlion_to_uuid(
               #{expressions.join(" ||\n    ")}
             );
           END
-          $iron_lion$;
+          $ironlion$;
         SQL
       end
 
@@ -112,8 +112,8 @@ module IronLion
         end
 
         <<~SQL.chomp
-          CREATE OR REPLACE FUNCTION iron_lion_assign_id() RETURNS trigger
-          LANGUAGE plpgsql AS $iron_lion$
+          CREATE OR REPLACE FUNCTION ironlion_assign_id() RETURNS trigger
+          LANGUAGE plpgsql AS $ironlion$
           DECLARE
             _row jsonb := to_jsonb(NEW);
             _column text := coalesce(nullif(TG_ARGV[0], ''), 'id');
@@ -122,11 +122,11 @@ module IronLion
               RETURN NEW;
             END IF;
 
-            RETURN jsonb_populate_record(NEW, jsonb_build_object(_column, iron_lion_uuid(
+            RETURN jsonb_populate_record(NEW, jsonb_build_object(_column, ironlion_uuid(
               #{arguments.join(",\n      ")}
             )));
           END
-          $iron_lion$;
+          $ironlion$;
         SQL
       end
 

@@ -34,7 +34,7 @@ RSpec.describe "Spatial fields" do
 
     it "reads the cell from the record" do
       expect(cell_for(Struct.new(:cell).new(cell))).to eq(cell)
-      expect(cell_for(Struct.new(:iron_lion_cell, :cell).new(cell, "nope"))).to eq(cell)
+      expect(cell_for(Struct.new(:ironlion_cell, :cell).new(cell, "nope"))).to eq(cell)
     end
 
     describe "mistakes" do
@@ -140,7 +140,7 @@ RSpec.describe "Spatial fields" do
         expect { spot_for(Struct.new(:name).new("x")) }
           .to raise_error(
             IronLion::UUID::MissingValueError,
-            %r{#iron_lion_spot, #spot, or its own #latitude/#longitude}
+            %r{#ironlion_spot, #spot, or its own #latitude/#longitude}
           )
       end
     end

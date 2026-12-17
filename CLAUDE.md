@@ -23,7 +23,7 @@ code, not SQL. See README.md for the public API.
   `random`, `model`.
 - **Infer from the environment; minimise programmer input.** Values resolve
   from an explicit argument, then the record, then a `from:` resolver, then
-  `ENV["IRON_LION_<FIELD>"]`.
+  `ENV["IRONLION_<FIELD>"]`.
 - **API polish matters most.** Errors explain what was expected and where
   IronLion looked.
 - **A format is data.** `Format#to_h` is the spec that future back ends consume:
@@ -63,8 +63,8 @@ bundle exec rspec
 bundle exec rubocop
 ```
 
-`.envrc` exports `IRON_LION_NODE=53` for local experiments. The spec suite
-clears all `IRON_LION_*` variables around each example.
+`.envrc` exports `IRONLION_NODE=53` for local experiments. The spec suite
+clears all `IRONLION_*` variables around each example.
 
 PostgreSQL specs are tagged `:postgresql` (and `:active_record` for the installer); see
 README.md § Development. Locally, Homebrew's `postgresql@17` is running but keg-only:

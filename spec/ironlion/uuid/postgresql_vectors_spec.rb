@@ -8,15 +8,15 @@ RSpec.describe "IronLion compatibility vectors in PostgreSQL", :postgresql do
     when "time"
       # Vectors carry exact Unix milliseconds (including values outside the
       # SQL timestamp type); the time encoder packs milliseconds since epoch.
-      "iron_lion_int_bits(#{parameter}::numeric - #{field.fetch(:epoch_ms)}, #{bits}, #{name})"
+      "ironlion_int_bits(#{parameter}::numeric - #{field.fetch(:epoch_ms)}, #{bits}, #{name})"
     when "value", "model", "counter", "random"
-      "iron_lion_int_bits(#{parameter}::numeric, #{bits}, #{name})"
+      "ironlion_int_bits(#{parameter}::numeric, #{bits}, #{name})"
     when "text"
-      "iron_lion_text_bits(#{parameter}::text, #{field.fetch(:chars)}, #{bits}, #{name})"
+      "ironlion_text_bits(#{parameter}::text, #{field.fetch(:chars)}, #{bits}, #{name})"
     when "h3"
-      "iron_lion_h3_bits(#{parameter}::text, #{field.fetch(:resolution)}, #{name})"
+      "ironlion_h3_bits(#{parameter}::text, #{field.fetch(:resolution)}, #{name})"
     when "geohash"
-      "iron_lion_geohash_bits(#{parameter}::text, #{field.fetch(:chars)}, #{name})"
+      "ironlion_geohash_bits(#{parameter}::text, #{field.fetch(:chars)}, #{name})"
     else raise "no deterministic SQL vector encoder for #{field.fetch(:kind)}"
     end
   end
@@ -34,7 +34,7 @@ RSpec.describe "IronLion compatibility vectors in PostgreSQL", :postgresql do
         deterministic_encoder(field, "$#{i + 1}")
       end
       inputs = fields.map { |field| sql_input(field, vector.fetch(:inputs)) }
-      uuid = value("SELECT iron_lion_to_uuid(#{expressions.join(' || ')})", *inputs)
+      uuid = value("SELECT ironlion_to_uuid(#{expressions.join(' || ')})", *inputs)
 
       expect(uuid).to eq(vector.fetch(:uuid))
     end

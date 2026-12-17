@@ -17,7 +17,7 @@
         "bits": 12,
         "offset": 48,
         "record_methods": [
-          "iron_lion_model"
+          "ironlion_model"
         ],
         "from": true,
         "table_path": "no-rust-model-table.yml"

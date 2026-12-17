@@ -17,12 +17,12 @@ All notable changes to this project are documented here. The format follows
   bits, alphanumeric text (`chars:`), and H3 (`h3:`) and geohash (`geohash:`)
   locations.
 - Values resolve from an explicit argument, then the record, then a `from:`
-  resolver, then `ENV["IRON_LION_<FIELD>"]`.
+  resolver, then `ENV["IRONLION_<FIELD>"]`.
 - `IronLion::UUID.parse` and `IronLion::UUID::Id`, which read every field back
   and find the id's record.
-- PostgreSQL generation: `iron_lion_uuid(...)` and an insert trigger mint the
+- PostgreSQL generation: `ironlion_uuid(...)` and an insert trigger mint the
   same ids as Ruby.
 - Rails integration: an install generator, triggers that reinstall themselves
   after migrations and schema loads, and model numbers kept in
-  `config/iron_lion.yml`.
+  `config/ironlion.yml`.
 - Every error IronLion raises is an `IronLion::UUID::Error`.

@@ -6,12 +6,12 @@ RSpec.describe "Resolving field values" do
   def tenant_for(record = nil, **values) = format.generate(record, **values).tenant
 
   it "reads the environment as the last resort" do
-    with_env("IRON_LION_TENANT" => "12") { expect(tenant_for).to eq(12) }
+    with_env("IRONLION_TENANT" => "12") { expect(tenant_for).to eq(12) }
   end
 
   it "prefers a configured resolver to the environment" do
     format = IronLion::UUID.define { tenant bits: 20, from: -> { 34 } }
-    with_env("IRON_LION_TENANT" => "12") { expect(format.generate.tenant).to eq(34) }
+    with_env("IRONLION_TENANT" => "12") { expect(format.generate.tenant).to eq(34) }
   end
 
   it "passes the record to a resolver that wants it" do
@@ -25,14 +25,14 @@ RSpec.describe "Resolving field values" do
   end
 
   it "prefers an explicit value to everything" do
-    with_env("IRON_LION_TENANT" => "12") do
+    with_env("IRONLION_TENANT" => "12") do
       expect(tenant_for(Fixtures::Order.new(tenant_id: 56), tenant: 78)).to eq(78)
     end
   end
 
   describe "reading the record" do
-    it "asks #iron_lion_<field> first, then #<field>_id, then #<field>" do
-      everything = Struct.new(:iron_lion_tenant, :tenant_id, :tenant).new(1, 2, 3)
+    it "asks #ironlion_<field> first, then #<field>_id, then #<field>" do
+      everything = Struct.new(:ironlion_tenant, :tenant_id, :tenant).new(1, 2, 3)
       expect(tenant_for(everything)).to eq(1)
       expect(tenant_for(Struct.new(:tenant_id, :tenant).new(2, 3))).to eq(2)
       expect(tenant_for(Struct.new(:tenant).new(3))).to eq(3)
@@ -44,7 +44,7 @@ RSpec.describe "Resolving field values" do
     end
 
     it "treats nil as unknown and keeps looking" do
-      with_env("IRON_LION_TENANT" => "12") do
+      with_env("IRONLION_TENANT" => "12") do
         expect(tenant_for(Fixtures::Order.new(tenant_id: nil))).to eq(12)
       end
     end
@@ -58,15 +58,15 @@ RSpec.describe "Resolving field values" do
         expect(error.message).to eq(<<~MESSAGE.chomp)
           No value for tenant. IronLion looked in:
             1. IronLion::UUID.generate(tenant: ...)
-            2. the record: Fixtures::Order#iron_lion_tenant, #tenant_id, #tenant
+            2. the record: Fixtures::Order#ironlion_tenant, #tenant_id, #tenant
             3. a resolver: `tenant bits: 20, from: -> { ... }` (none configured)
-            4. ENV["IRON_LION_TENANT"]
+            4. ENV["IRONLION_TENANT"]
         MESSAGE
       }
     end
 
     it "rejects an environment value that is not an integer" do
-      with_env("IRON_LION_TENANT" => "acme") do
+      with_env("IRONLION_TENANT" => "acme") do
         expect { tenant_for }.to raise_error(
           IronLion::UUID::InvalidValueError, /"acme"; tenant needs an integer/
         )
